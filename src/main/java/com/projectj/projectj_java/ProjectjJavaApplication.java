@@ -1,0 +1,13 @@
+package com.projectj.projectj_java;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class ProjectjJavaApplication {
+
+	public static void main(String[] args) {
+		SpringApplication.run(ProjectjJavaApplication.class, args);
+	}
+
+}
