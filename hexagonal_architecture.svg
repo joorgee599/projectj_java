@@ -1,0 +1,83 @@
+<svg width="800" height="600" viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+  <!-- Definitions for shadows and fonts -->
+  <defs>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3"/>
+      <feOffset dx="2" dy="2" result="offsetblur"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.3"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="800" height="600" fill="#f8f9fa" />
+
+  <!-- INFRASTRUCTURE LAYER (Outer) -->
+  <circle cx="400" cy="300" r="280" fill="#e9ecef" stroke="#adb5bd" stroke-width="2" filter="url(#shadow)"/>
+  <text x="400" y="50" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="#495057">INFRASTRUCTURE LAYER</text>
+
+  <!-- APPLICATION LAYER (Middle) -->
+  <circle cx="400" cy="300" r="180" fill="#d1f2eb" stroke="#1abc9c" stroke-width="2" filter="url(#shadow)"/>
+  <text x="400" y="150" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#16a085">APPLICATION LAYER</text>
+
+  <!-- DOMAIN LAYER (Inner Hexagon) -->
+  <path d="M400 210 L478 255 L478 345 L400 390 L322 345 L322 255 Z" fill="#d6eaf8" stroke="#3498db" stroke-width="3" filter="url(#shadow)"/>
+  <text x="400" y="305" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#2980b9">DOMAIN LAYER</text>
+  <text x="400" y="325" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#2980b9">(The Core)</text>
+
+  <!-- Labels for Components -->
+  <!-- Domain Items -->
+  <text x="400" y="260" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#2980b9">MODELS</text>
+  <text x="400" y="355" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#2980b9">EXCEPTIONS</text>
+
+  <!-- Ports -->
+  <rect x="468" y="285" width="20" height="30" rx="3" fill="#ffffff" stroke="#3498db" stroke-width="1"/>
+  <text x="500" y="305" text-anchor="start" font-family="Arial, sans-serif" font-size="12" fill="#2980b9">OUTBOUND PORTS</text>
+
+  <!-- Use Cases -->
+  <rect x="312" y="285" width="20" height="30" rx="3" fill="#ffffff" stroke="#1abc9c" stroke-width="1"/>
+  <text x="302" y="305" text-anchor="end" font-family="Arial, sans-serif" font-size="12" fill="#16a085">INBOUND PORTS (USE CASES)</text>
+
+  <!-- Application Items -->
+  <text x="400" y="440" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#16a085">SERVICES</text>
+
+  <!-- Infrastructure Items -->
+  <g transform="translate(620, 150)">
+    <rect width="120" height="40" rx="5" fill="#ffffff" stroke="#adb5bd" stroke-width="1"/>
+    <text x="60" y="25" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#495057">REST CONTROLLERS</text>
+  </g>
+  <g transform="translate(620, 410)">
+    <rect width="120" height="40" rx="5" fill="#ffffff" stroke="#adb5bd" stroke-width="1"/>
+    <text x="60" y="25" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#495057">REPOSITORIES (DB)</text>
+  </g>
+  <g transform="translate(60, 300)">
+    <rect width="120" height="40" rx="5" fill="#ffffff" stroke="#adb5bd" stroke-width="1"/>
+    <text x="60" y="25" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#495057">EXTERNAL ADAPTERS</text>
+  </g>
+
+  <!-- Arrows -->
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6c757d" />
+    </marker>
+  </defs>
+
+  <!-- Dependency Arrows Pointing INWARD -->
+  <line x1="610" y1="170" x2="520" y2="230" stroke="#6c757d" stroke-width="2" marker-end="url(#arrowhead)" />
+  <line x1="610" y1="430" x2="520" y2="370" stroke="#6c757d" stroke-width="2" marker-end="url(#arrowhead)" />
+  <line x1="190" y1="320" x2="310" y2="320" stroke="#6c757d" stroke-width="2" marker-end="url(#arrowhead)" />
+
+  <!-- Legend -->
+  <g transform="translate(50, 500)">
+    <rect width="150" height="70" rx="5" fill="#ffffff" stroke="#dee2e6" stroke-width="1" />
+    <text x="10" y="20" font-family="Arial, sans-serif" font-size="12" font-weight="bold">Dependency Legend</text>
+    <line x1="10" y1="40" x2="40" y2="40" stroke="#6c757d" stroke-width="2" marker-end="url(#arrowhead)" />
+    <text x="50" y="45" font-family="Arial, sans-serif" font-size="10">Direction of dependency</text>
+    <text x="10" y="60" font-family="Arial, sans-serif" font-size="10" fill="#d00000">* Always points to the core</text>
+  </g>
+</svg>
