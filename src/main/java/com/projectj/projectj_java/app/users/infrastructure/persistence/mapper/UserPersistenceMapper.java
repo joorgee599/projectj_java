@@ -6,7 +6,7 @@ import org.mapstruct.Mapper;
 
 import java.util.List;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = { RolePersistenceMapper.class, PermissionPersistenceMapper.class })
 public interface UserPersistenceMapper {
     User toDomain(UserEntity entity);
 

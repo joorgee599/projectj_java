@@ -6,8 +6,8 @@ import java.util.Optional;
 
 public interface CategoryRepositoryPort {
     List<Category> findAll();
-
     Optional<Category> findById(Long id);
-
     List<Category> findAllById(List<Long> ids);
+    Category save(Category category);
+    void deleteById(Long id);
 }

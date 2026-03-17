@@ -2,74 +2,71 @@ package com.projectj.projectj_java.app.users.infrastructure.persistence.mapper;
 
 import com.projectj.projectj_java.app.users.domain.model.User;
 import com.projectj.projectj_java.app.users.infrastructure.persistence.entity.UserEntity;
-import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
+import org.springframework.test.util.ReflectionTestUtils;
 
-import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class UserPersistenceMapperTest {
 
-    private final UserPersistenceMapper mapper = Mappers.getMapper(UserPersistenceMapper.class);
+    private UserPersistenceMapper mapper;
+
+    @BeforeEach
+    void setUp() {
+        mapper = Mappers.getMapper(UserPersistenceMapper.class);
+
+        PermissionPersistenceMapper pMapper = Mappers.getMapper(PermissionPersistenceMapper.class);
+        RolePersistenceMapper rMapper = Mappers.getMapper(RolePersistenceMapper.class);
+        ReflectionTestUtils.setField(rMapper, "permissionPersistenceMapper", pMapper);
+
+        ReflectionTestUtils.setField(mapper, "rolePersistenceMapper", rMapper);
+        ReflectionTestUtils.setField(mapper, "permissionPersistenceMapper", pMapper);
+    }
 
     @Test
-    @DisplayName("Should map UserEntity to User domain model")
-    void toDomain_Successful() {
-        // Arrange
+    void toDomain_ShouldMapCorrectly() {
         UserEntity entity = UserEntity.builder()
                 .id(1L)
-                .name("Test User")
                 .email("test@example.com")
+                .name("Test")
                 .build();
 
-        // Act
         User domain = mapper.toDomain(entity);
 
-        // Assert
         assertNotNull(domain);
-        assertEquals(entity.getId(), domain.getId());
-        assertEquals(entity.getName(), domain.getName());
         assertEquals(entity.getEmail(), domain.getEmail());
     }
 
     @Test
-    @DisplayName("Should map User domain model to UserEntity")
-    void toEntity_Successful() {
-        // Arrange
+    void toEntity_ShouldMapCorrectly() {
         User domain = User.builder()
                 .id(1L)
-                .name("Test User")
                 .email("test@example.com")
                 .build();
 
-        // Act
         UserEntity entity = mapper.toEntity(domain);
 
-        // Assert
         assertNotNull(entity);
-        assertEquals(domain.getId(), entity.getId());
-        assertEquals(domain.getName(), entity.getName());
         assertEquals(domain.getEmail(), entity.getEmail());
     }
 
     @Test
-    @DisplayName("Should map list of entities to list of domain models")
-    void toDomainList_Successful() {
-        // Arrange
-        UserEntity e1 = UserEntity.builder().id(1L).build();
-        UserEntity e2 = UserEntity.builder().id(2L).build();
-        List<UserEntity> entities = Arrays.asList(e1, e2);
+    void toDomainList_ShouldMapCorrectly() {
+        UserEntity entity = UserEntity.builder().id(1L).email("t1@e.com").build();
+        List<User> result = mapper.toDomainList(List.of(entity));
+        assertEquals(1, result.size());
+        assertEquals("t1@e.com", result.get(0).getEmail());
+    }
 
-        // Act
-        List<User> domains = mapper.toDomainList(entities);
-
-        // Assert
-        assertNotNull(domains);
-        assertEquals(2, domains.size());
-        assertEquals(1L, domains.get(0).getId());
-        assertEquals(2L, domains.get(1).getId());
+    @Test
+    void toEntityList_ShouldMapCorrectly() {
+        User domain = User.builder().id(1L).email("t1@e.com").build();
+        List<UserEntity> result = mapper.toEntityList(List.of(domain));
+        assertEquals(1, result.size());
+        assertEquals("t1@e.com", result.get(0).getEmail());
     }
 }

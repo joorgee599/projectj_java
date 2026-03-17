@@ -37,4 +37,14 @@ public class BrandRepositoryAdapter implements BrandRepositoryPort {
                 .map(mapper::toDomain)
                 .collect(Collectors.toList());
     }
+
+    @Override
+    public Brand save(Brand brand) {
+        return mapper.toDomain(repository.save(mapper.toEntity(brand)));
+    }
+
+    @Override
+    public void deleteById(Long id) {
+        repository.deleteById(id);
+    }
 }

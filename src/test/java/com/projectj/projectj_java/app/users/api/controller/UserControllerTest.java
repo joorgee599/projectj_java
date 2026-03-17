@@ -31,8 +31,15 @@ class UserControllerTest {
     @MockBean
     private UserMapper userMapper;
 
+    @MockBean
+    private com.projectj.projectj_java.app.auth.infrastructure.security.JwtUtils jwtUtils;
+
+    @MockBean
+    private com.projectj.projectj_java.app.auth.application.service.TokenBlacklistService tokenBlacklistService;
+
     @Test
     @DisplayName("Should return 200 and list of users")
+    @org.springframework.security.test.context.support.WithMockUser
     void getUsers_ReturnsOk() throws Exception {
         // Arrange
         User user1 = User.builder().id(1L).name("User 1").build();

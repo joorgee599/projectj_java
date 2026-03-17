@@ -43,7 +43,16 @@ Every module (domain) must follow this exact folder structure to ensure consiste
 2. **Ports & Adapters**: Use `application/usecase` for entries and `domain/port/out` for exits. 
 3. **Decoupling (Inter-module)**: Services must NOT import repositories or services from other modules directly. 
     - Define a local `Port` in your own `domain/port/out`.
-    - Implement an `Adapter` in `infrastructure/adapter/external/`.
+    - Implement an `Adapter` in `infrastructure/adapter/outbound/`. (Note: use `outbound` for calls GOING OUT to other modules).
     - **RULE**: External adapters should call the **UseCase** of the target module, never its Repository.
-4. **DTO Immortality**: Always use Java `record`s for Response DTOs to ensure immutability.
-5. **Standard Naming**: Package names must be singular (e.g., `service` not `services`).
+4. **User-Centric Security**: All identity-related data (`User`, `Role`, `Permission`) and their persistence logic must reside in the `users` domain. The `auth` domain handles only the technical infrastructure (JWT, Security Config).
+5. **DTO Immortality**: Always use Java `record`s for Response DTOs to ensure immutability.
+6. **Standard Naming**: Package names must be singular (e.g., `service` not `service`).
+
+---
+
+### 🛡️ Quality & Documentation Gate
+1. **70% Test Coverage**: Every change MUST maintain or reach at least 70% test coverage.
+2. **Mandatory Documentation**: Every change must be documented in `CHANGELOG.md` following the standard in `DEVELOPMENT_STANDARDS.md`.
+3. **Flyway Documentation**: Each migration must be explained in `src/main/resources/db/migration/README.md`.
+4. **Hexagonal Integrity**: Architecture tests (ArchUnit) must pass for every change.

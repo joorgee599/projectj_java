@@ -18,6 +18,7 @@ import java.util.List;
 public class UserService implements UserUseCase {
 
     private final UserRepositoryPort userRepositoryPort;
+    private final com.projectj.projectj_java.app.users.domain.port.out.PasswordHasherPort passwordHasherPort;
 
     @Override
     public List<User> getUsers() {
@@ -28,5 +29,14 @@ public class UserService implements UserUseCase {
                     HttpStatus.INTERNAL_SERVER_ERROR,
                     UserExceptionMessages.UNEXPECTED_ERROR.getMessage());
         }
+    }
+
+    @Override
+    @Transactional
+    public User saveUser(User user) {
+        if (user.getPassword() != null) {
+            user.setPassword(passwordHasherPort.hash(user.getPassword()));
+        }
+        return userRepositoryPort.save(user);
     }
 }

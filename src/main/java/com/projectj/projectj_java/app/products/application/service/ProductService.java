@@ -1,7 +1,7 @@
 package com.projectj.projectj_java.app.products.application.service;
 
 import com.projectj.projectj_java.app.products.api.dto.response.ProductResponse;
-import com.projectj.projectj_java.app.products.application.usecase.ListProductsUseCase;
+import com.projectj.projectj_java.app.products.application.usecase.ProductUseCase;
 import com.projectj.projectj_java.app.products.domain.model.Product;
 import com.projectj.projectj_java.app.products.domain.port.out.BrandPort;
 import com.projectj.projectj_java.app.products.domain.port.out.CategoryPort;
@@ -11,6 +11,7 @@ import com.projectj.projectj_java.app.products.domain.exception.ProductException
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
@@ -19,14 +20,87 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-public class ProductService implements ListProductsUseCase {
+public class ProductService implements ProductUseCase {
 
     private final ProductRepositoryPort repositoryPort;
     private final CategoryPort categoryPort;
     private final BrandPort brandPort;
 
     @Override
-    public List<Product> execute() {
+    @Transactional
+    public Product create(Product product) {
+        // Validate unique code
+        if (repositoryPort.existsByCode(product.getCode())) {
+            throw new ProductException(
+                    HttpStatus.BAD_REQUEST,
+                    "Product code already exists");
+        }
+        
+        // Set default values
+        if (product.getStatus() == null) {
+            product.setStatus(1);
+        }
+        if (product.getStock() == null) {
+            product.setStock(0);
+        }
+        
+        return repositoryPort.save(product);
+    }
+
+    @Override
+    @Transactional
+    public Product update(Long id, Product product) {
+        // Verify product exists
+        Product existingProduct = repositoryPort.findById(id)
+                .orElseThrow(() -> new ProductException(
+                        HttpStatus.NOT_FOUND,
+                        ProductExceptionMessages.PRODUCT_NOT_FOUND.getMessage()));
+        
+        // Validate unique code if changed
+        if (product.getCode() != null && !product.getCode().equals(existingProduct.getCode())) {
+            if (repositoryPort.existsByCodeAndIdNot(product.getCode(), id)) {
+                throw new ProductException(
+                        HttpStatus.BAD_REQUEST,
+                        "Product code already exists");
+            }
+        }
+        
+        // Update only provided fields
+        if (product.getName() != null) existingProduct.setName(product.getName());
+        if (product.getDescription() != null) existingProduct.setDescription(product.getDescription());
+        if (product.getCode() != null) existingProduct.setCode(product.getCode());
+        if (product.getPrice() != null) existingProduct.setPrice(product.getPrice());
+        if (product.getImage() != null) existingProduct.setImage(product.getImage());
+        if (product.getCategoryId() != null) existingProduct.setCategoryId(product.getCategoryId());
+        if (product.getBrandId() != null) existingProduct.setBrandId(product.getBrandId());
+        if (product.getStock() != null) existingProduct.setStock(product.getStock());
+        if (product.getStatus() != null) existingProduct.setStatus(product.getStatus());
+        
+        existingProduct.setId(id);
+        return repositoryPort.save(existingProduct);
+    }
+
+    @Override
+    @Transactional
+    public void delete(Long id) {
+        if (!repositoryPort.findById(id).isPresent()) {
+            throw new ProductException(
+                    HttpStatus.NOT_FOUND,
+                    ProductExceptionMessages.PRODUCT_NOT_FOUND.getMessage());
+        }
+        repositoryPort.deleteById(id);
+    }
+
+    @Override
+    public Product getById(Long id) {
+        return repositoryPort.findById(id)
+                .orElseThrow(() -> new ProductException(
+                        HttpStatus.NOT_FOUND,
+                        ProductExceptionMessages.PRODUCT_NOT_FOUND.getMessage()));
+    }
+
+    @Override
+    public List<Product> getAll() {
         try {
             return repositoryPort.findAll();
         } catch (Exception e) {
@@ -36,8 +110,8 @@ public class ProductService implements ListProductsUseCase {
         }
     }
 
-    // New method for enriched data
-    public List<ProductResponse> executeEnriched() {
+    @Override
+    public List<ProductResponse> getAllEnriched() {
         try {
             List<Product> products = repositoryPort.findAll();
 
@@ -73,5 +147,17 @@ public class ProductService implements ListProductsUseCase {
                     HttpStatus.INTERNAL_SERVER_ERROR,
                     ProductExceptionMessages.UNEXPECTED_ERROR.getMessage());
         }
+    }
+
+    @Override
+    @Transactional
+    public Product updateStatus(Long id, Integer status) {
+        Product existingProduct = repositoryPort.findById(id)
+                .orElseThrow(() -> new ProductException(
+                        HttpStatus.NOT_FOUND,
+                        ProductExceptionMessages.PRODUCT_NOT_FOUND.getMessage()));
+        
+        existingProduct.setStatus(status);
+        return repositoryPort.save(existingProduct);
     }
 }
