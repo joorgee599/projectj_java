@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -29,6 +30,15 @@ public class RoleService implements RoleUseCase {
         }
         if (role.getPermissions() == null) {
             role.setPermissions(new HashSet<>());
+        } else {
+            // Load full permissions from repository to ensure consistency
+            Set<Permission> fullPermissions = new HashSet<>();
+            for (Permission p : role.getPermissions()) {
+                if (p.getId() != null) {
+                    permissionRepositoryPort.findById(p.getId()).ifPresent(fullPermissions::add);
+                }
+            }
+            role.setPermissions(fullPermissions);
         }
         return roleRepositoryPort.save(role);
     }
@@ -39,6 +49,18 @@ public class RoleService implements RoleUseCase {
         Role existing = getById(id);
         existing.setName(role.getName());
         existing.setDescription(role.getDescription());
+        
+        if (role.getPermissions() != null) {
+            // Load full permissions from repository to ensure consistency
+            Set<Permission> fullPermissions = new HashSet<>();
+            for (Permission p : role.getPermissions()) {
+                if (p.getId() != null) {
+                    permissionRepositoryPort.findById(p.getId()).ifPresent(fullPermissions::add);
+                }
+            }
+            existing.setPermissions(fullPermissions);
+        }
+        
         return roleRepositoryPort.save(existing);
     }
 

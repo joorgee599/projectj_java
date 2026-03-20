@@ -50,7 +50,8 @@ public class RoleController {
 
     @PutMapping("/{id}")
     @Operation(summary = "Update a role")
-    public ResponseEntity<ApiReturn<RoleResponse>> update(@PathVariable Long id, @Valid @RequestBody RoleRequest request) {
+    public ResponseEntity<ApiReturn<RoleResponse>> update(@PathVariable Long id,
+            @Valid @RequestBody RoleRequest request) {
         RoleResponse response = mapper.toResponse(useCase.update(id, mapper.toDomain(request)));
         return ResponseEntity.ok(new ApiReturn<>(true, "Role updated successfully", response));
     }
@@ -64,14 +65,16 @@ public class RoleController {
 
     @PostMapping("/{roleId}/permissions/{permissionId}")
     @Operation(summary = "Assign a permission to a role")
-    public ResponseEntity<ApiReturn<RoleResponse>> addPermission(@PathVariable Long roleId, @PathVariable Long permissionId) {
+    public ResponseEntity<ApiReturn<RoleResponse>> addPermission(@PathVariable Long roleId,
+            @PathVariable Long permissionId) {
         RoleResponse response = mapper.toResponse(useCase.addPermission(roleId, permissionId));
         return ResponseEntity.ok(new ApiReturn<>(true, "Permission added to role successfully", response));
     }
 
     @DeleteMapping("/{roleId}/permissions/{permissionId}")
     @Operation(summary = "Remove a permission from a role")
-    public ResponseEntity<ApiReturn<RoleResponse>> removePermission(@PathVariable Long roleId, @PathVariable Long permissionId) {
+    public ResponseEntity<ApiReturn<RoleResponse>> removePermission(@PathVariable Long roleId,
+            @PathVariable Long permissionId) {
         RoleResponse response = mapper.toResponse(useCase.removePermission(roleId, permissionId));
         return ResponseEntity.ok(new ApiReturn<>(true, "Permission removed from role successfully", response));
     }
