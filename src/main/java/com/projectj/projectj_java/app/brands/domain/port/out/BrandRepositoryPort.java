@@ -6,8 +6,8 @@ import java.util.Optional;
 
 public interface BrandRepositoryPort {
     List<Brand> findAll();
-
     Optional<Brand> findById(Long id);
-
     List<Brand> findAllById(List<Long> ids);
+    Brand save(Brand brand);
+    void deleteById(Long id);
 }

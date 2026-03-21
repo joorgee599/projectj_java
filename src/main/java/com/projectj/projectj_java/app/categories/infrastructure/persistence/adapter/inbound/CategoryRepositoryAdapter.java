@@ -37,4 +37,14 @@ public class CategoryRepositoryAdapter implements CategoryRepositoryPort {
                 .map(mapper::toDomain)
                 .collect(Collectors.toList());
     }
+
+    @Override
+    public Category save(Category category) {
+        return mapper.toDomain(repository.save(mapper.toEntity(category)));
+    }
+
+    @Override
+    public void deleteById(Long id) {
+        repository.deleteById(id);
+    }
 }

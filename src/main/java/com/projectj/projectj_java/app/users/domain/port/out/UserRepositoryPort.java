@@ -14,4 +14,8 @@ public interface UserRepositoryPort {
     Optional<User> findById(Long id);
 
     void deleteById(Long id);
+    
+    boolean existsByEmail(String email);
+    
+    boolean existsByEmailAndIdNot(String email, Long id);
 }

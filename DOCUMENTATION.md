@@ -205,6 +205,26 @@ stateDiagram-v2
 
 ---
 
+## 🔐 Security Architecture (User-Centric)
+
+The system uses a **Hybrid Security Model** combining **Role-Based Access Control (RBAC)** and **Direct Permission Assignment**.
+
+### 1. Responsibility Split
+- **`users` Domain**: Owns the Identity data. Contains `User`, `Role`, and `Permission` models/entities.
+- **`auth` Domain**: Handles the Technical Infrastructure. Contains JWT logic, Spring Security filters, and the `SecurityUser` bridge.
+
+### 2. Hybrid Model Logic
+An user has a set of **Effective Permissions** which is the union of:
+1.  All permissions associated with their assigned **Roles**.
+2.  All permissions assigned **Directly** to the user.
+
+### 3. Verification with Spring Security
+Use `@PreAuthorize` on controllers or services:
+- **By Role**: `@PreAuthorize("hasRole('ADMIN')")` (Note: `ROLE_` prefix is added automatically).
+- **By Permission**: `@PreAuthorize("hasAuthority('READ_PRODUCTS')")`
+
+---
+
 ## 🔍 Standard Technical Patterns
 
 ### 1. Immutability with Java Records
