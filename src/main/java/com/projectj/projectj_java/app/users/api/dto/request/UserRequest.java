@@ -2,8 +2,8 @@ package com.projectj.projectj_java.app.users.api.dto.request;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import lombok.Builder;
+import java.util.Set;
 
 @Builder
 public record UserRequest(
@@ -17,7 +17,7 @@ public record UserRequest(
         @NotBlank(message = "Password is required")
         String password,
         
-        @NotNull(message = "Role is required")
-        Long roleId
+        Set<Long> roleIds,
+        Set<Long> permissionIds
 ) {
 }

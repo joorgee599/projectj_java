@@ -11,8 +11,10 @@ import java.util.List;
 
 @Mapper(componentModel = "spring")
 public interface UserMapper {
-    @Mapping(target = "roleId", expression = "java(user.getRoles() != null && !user.getRoles().isEmpty() ? user.getRoles().iterator().next().getId() : null)")
-    @Mapping(target = "roleName", expression = "java(user.getRoles() != null && !user.getRoles().isEmpty() ? user.getRoles().iterator().next().getName() : null)")
+    @Mapping(target = "roleIds", expression = "java(user.getRoles() != null ? user.getRoles().stream().map(r -> r.getId()).collect(java.util.stream.Collectors.toList()) : java.util.Collections.emptyList())")
+    @Mapping(target = "roleNames", expression = "java(user.getRoles() != null ? user.getRoles().stream().map(r -> r.getName()).collect(java.util.stream.Collectors.toList()) : java.util.Collections.emptyList())")
+    @Mapping(target = "permissionIds", expression = "java(user.getDirectPermissions() != null ? user.getDirectPermissions().stream().map(p -> p.getId()).collect(java.util.stream.Collectors.toList()) : java.util.Collections.emptyList())")
+    @Mapping(target = "permissionNames", expression = "java(user.getDirectPermissions() != null ? user.getDirectPermissions().stream().map(p -> p.getName()).collect(java.util.stream.Collectors.toList()) : java.util.Collections.emptyList())")
     UserResponse toResponse(User user);
 
     @Mapping(target = "id", ignore = true)

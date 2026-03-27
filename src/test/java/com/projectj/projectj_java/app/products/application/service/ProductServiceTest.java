@@ -44,6 +44,8 @@ class ProductServiceTest {
                 .categoryId(10L)
                 .brandId(20L)
                 .price(new BigDecimal("1000.00"))
+                .minStock(5)
+                .maxStock(50)
                 .build();
     }
 
@@ -86,6 +88,8 @@ class ProductServiceTest {
         ProductResponse enriched = result.get(0);
         assertEquals("Electronics", enriched.categoryName());
         assertEquals("Dell", enriched.brandName());
+        assertEquals(5, enriched.minStock());
+        assertEquals(50, enriched.maxStock());
         
         verify(repositoryPort, times(1)).findAll();
         verify(categoryPort, times(1)).obtenerNombresPorIds(anySet());

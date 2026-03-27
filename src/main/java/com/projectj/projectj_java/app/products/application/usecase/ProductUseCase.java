@@ -34,4 +34,12 @@ public interface ProductUseCase {
      * @return updated product
      */
     Product updateStatus(Long id, Integer status);
+
+    /**
+     * Updates only the stock of a product.
+     * Called by the inventory module via ProductStockAdapter.
+     * @param id the product id
+     * @param newStock the new absolute stock value
+     */
+    void updateStock(Long id, int newStock);
 }

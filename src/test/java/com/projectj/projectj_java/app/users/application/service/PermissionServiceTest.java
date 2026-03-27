@@ -34,6 +34,7 @@ class PermissionServiceTest {
                 .id(1L)
                 .name("READ_USER")
                 .description("Can read users")
+                .module("USERS")
                 .build();
     }
 

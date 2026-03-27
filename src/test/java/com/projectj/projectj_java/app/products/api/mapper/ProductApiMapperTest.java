@@ -24,6 +24,8 @@ class ProductApiMapperTest {
                 .id(1L)
                 .name("Test Product")
                 .price(new BigDecimal("99.99"))
+                .minStock(5)
+                .maxStock(100)
                 .build();
 
         // Act
@@ -34,6 +36,8 @@ class ProductApiMapperTest {
         assertEquals(product.getId(), response.id());
         assertEquals(product.getName(), response.name());
         assertEquals(product.getPrice(), response.price());
+        assertEquals(product.getMinStock(), response.minStock());
+        assertEquals(product.getMaxStock(), response.maxStock());
     }
 
     @Test

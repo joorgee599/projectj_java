@@ -7,6 +7,8 @@ import com.projectj.projectj_java.app.users.domain.model.User;
 import com.projectj.projectj_java.app.users.application.usecase.UserUseCase;
 import com.projectj.projectj_java.app.users.domain.port.out.UserRepositoryPort;
 import com.projectj.projectj_java.app.users.domain.port.out.RoleRepositoryPort;
+import com.projectj.projectj_java.app.users.domain.port.out.PermissionRepositoryPort;
+import com.projectj.projectj_java.app.users.domain.port.out.PasswordHasherPort; 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -23,7 +25,8 @@ public class UserService implements UserUseCase {
 
     private final UserRepositoryPort userRepositoryPort;
     private final RoleRepositoryPort roleRepositoryPort;
-    private final com.projectj.projectj_java.app.users.domain.port.out.PasswordHasherPort passwordHasherPort;
+    private final PermissionRepositoryPort permissionRepositoryPort;
+    private final PasswordHasherPort passwordHasherPort;
 
     @Override
     public List<User> getUsers() {
@@ -47,19 +50,13 @@ public class UserService implements UserUseCase {
 
     @Override
     @Transactional
-    public User create(User user, Long roleId) {
+    public User create(User user, Set<Long> roleIds, Set<Long> permissionIds) {
         // Validate email doesn't exist
         if (userRepositoryPort.existsByEmail(user.getEmail())) {
             throw new UserException(
                     HttpStatus.BAD_REQUEST,
                     UserExceptionMessages.EMAIL_ALREADY_EXISTS.getMessage());
         }
-
-        // Validate role exists
-        Role role = roleRepositoryPort.findById(roleId)
-                .orElseThrow(() -> new UserException(
-                        HttpStatus.BAD_REQUEST,
-                        "Role not found"));
 
         // Hash password
         user.setPassword(passwordHasherPort.hash(user.getPassword()));
@@ -69,17 +66,38 @@ public class UserService implements UserUseCase {
             user.setStatus(1); // Active by default
         }
 
-        // Assign role
-        Set<Role> roles = new HashSet<>();
-        roles.add(role);
-        user.setRoles(roles);
+        // Assign roles
+        if (roleIds != null && !roleIds.isEmpty()) {
+            Set<Role> roles = new HashSet<>();
+            for (Long roleId : roleIds) {
+                Role role = roleRepositoryPort.findById(roleId)
+                        .orElseThrow(() -> new UserException(
+                                HttpStatus.BAD_REQUEST,
+                                "Role not found: " + roleId));
+                roles.add(role);
+            }
+            user.setRoles(roles);
+        }
+
+        // Assign permissions
+        if (permissionIds != null && !permissionIds.isEmpty()) {
+            Set<com.projectj.projectj_java.app.users.domain.model.Permission> permissions = new HashSet<>();
+            for (Long permId : permissionIds) {
+                com.projectj.projectj_java.app.users.domain.model.Permission perm = permissionRepositoryPort.findById(permId)
+                        .orElseThrow(() -> new UserException(
+                                HttpStatus.BAD_REQUEST,
+                                "Permission not found: " + permId));
+                permissions.add(perm);
+            }
+            user.setDirectPermissions(permissions);
+        }
 
         return userRepositoryPort.save(user);
     }
 
     @Override
     @Transactional
-    public User update(Long id, User user, Long roleId) {
+    public User update(Long id, User user, Set<Long> roleIds, Set<Long> permissionIds) {
         // Validate user exists
         User existingUser = userRepositoryPort.findById(id)
                 .orElseThrow(() -> new UserException(
@@ -109,15 +127,30 @@ public class UserService implements UserUseCase {
             existingUser.setStatus(user.getStatus());
         }
 
-        // Update role if provided
-        if (roleId != null) {
-            Role role = roleRepositoryPort.findById(roleId)
-                    .orElseThrow(() -> new UserException(
-                            HttpStatus.BAD_REQUEST,
-                            "Role not found"));
+        // Update roles if provided
+        if (roleIds != null) {
             Set<Role> roles = new HashSet<>();
-            roles.add(role);
+            for (Long roleId : roleIds) {
+                Role role = roleRepositoryPort.findById(roleId)
+                        .orElseThrow(() -> new UserException(
+                                HttpStatus.BAD_REQUEST,
+                                "Role not found: " + roleId));
+                roles.add(role);
+            }
             existingUser.setRoles(roles);
+        }
+
+        // Update permissions if provided
+        if (permissionIds != null) {
+            Set<com.projectj.projectj_java.app.users.domain.model.Permission> permissions = new HashSet<>();
+            for (Long permId : permissionIds) {
+                com.projectj.projectj_java.app.users.domain.model.Permission perm = permissionRepositoryPort.findById(permId)
+                        .orElseThrow(() -> new UserException(
+                                HttpStatus.BAD_REQUEST,
+                                "Permission not found: " + permId));
+                permissions.add(perm);
+            }
+            existingUser.setDirectPermissions(permissions);
         }
 
         return userRepositoryPort.save(existingUser);

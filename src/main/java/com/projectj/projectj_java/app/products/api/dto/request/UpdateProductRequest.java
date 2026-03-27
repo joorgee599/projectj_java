@@ -26,4 +26,6 @@ public class UpdateProductRequest {
     private Long brandId;
     private Integer status;
     private Integer stock;
+    private Integer minStock;
+    private Integer maxStock;
 }

@@ -20,6 +20,8 @@ class ProductPersistenceMapperTest {
                 .name("Product Test")
                 .price(BigDecimal.TEN)
                 .code("P001")
+                .minStock(5)
+                .maxStock(100)
                 .build();
 
         Product domain = mapper.toDomain(entity);
@@ -29,6 +31,8 @@ class ProductPersistenceMapperTest {
         assertEquals(entity.getName(), domain.getName());
         assertEquals(entity.getPrice(), domain.getPrice());
         assertEquals(entity.getCode(), domain.getCode());
+        assertEquals(entity.getMinStock(), domain.getMinStock());
+        assertEquals(entity.getMaxStock(), domain.getMaxStock());
     }
 
     @Test
@@ -38,6 +42,8 @@ class ProductPersistenceMapperTest {
                 .name("Product Test")
                 .price(BigDecimal.TEN)
                 .code("P001")
+                .minStock(5)
+                .maxStock(100)
                 .build();
 
         ProductJpaEntity entity = mapper.toEntity(domain);
@@ -47,6 +53,8 @@ class ProductPersistenceMapperTest {
         assertEquals(domain.getName(), entity.getName());
         assertEquals(domain.getPrice(), entity.getPrice());
         assertEquals(domain.getCode(), entity.getCode());
+        assertEquals(domain.getMinStock(), entity.getMinStock());
+        assertEquals(domain.getMaxStock(), entity.getMaxStock());
     }
 
     @Test

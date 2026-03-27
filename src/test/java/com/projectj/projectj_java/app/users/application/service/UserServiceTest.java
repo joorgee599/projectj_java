@@ -30,6 +30,9 @@ class UserServiceTest {
     private RoleRepositoryPort roleRepositoryPort;
 
     @Mock
+    private com.projectj.projectj_java.app.users.domain.port.out.PermissionRepositoryPort permissionRepositoryPort;
+
+    @Mock
     private PasswordHasherPort passwordHasherPort;
 
     @InjectMocks
@@ -122,7 +125,7 @@ class UserServiceTest {
         });
 
         // Act
-        User result = userService.create(newUser, 1L);
+        User result = userService.create(newUser, Set.of(1L), new HashSet<>());
 
         // Assert
         assertNotNull(result);
@@ -150,7 +153,7 @@ class UserServiceTest {
 
         // Act & Assert
         UserException exception = assertThrows(UserException.class, 
-                () -> userService.create(newUser, 1L));
+                () -> userService.create(newUser, Set.of(1L), new HashSet<>()));
         
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
         assertTrue(exception.getMessage().toLowerCase().contains("email"));
@@ -173,7 +176,7 @@ class UserServiceTest {
 
         // Act & Assert
         UserException exception = assertThrows(UserException.class, 
-                () -> userService.create(newUser, 999L));
+                () -> userService.create(newUser, Set.of(999L), new HashSet<>()));
         
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
         assertTrue(exception.getMessage().toLowerCase().contains("role"));
@@ -200,7 +203,7 @@ class UserServiceTest {
         when(userRepositoryPort.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        User result = userService.update(1L, updateData, 2L);
+        User result = userService.update(1L, updateData, Set.of(2L), new HashSet<>());
 
         // Assert
         assertNotNull(result);
@@ -225,7 +228,7 @@ class UserServiceTest {
 
         // Act & Assert
         UserException exception = assertThrows(UserException.class, 
-                () -> userService.update(999L, updateData, 1L));
+                () -> userService.update(999L, updateData, Set.of(1L), new HashSet<>()));
         
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
         assertTrue(exception.getMessage().toLowerCase().contains("not found"));
@@ -246,7 +249,7 @@ class UserServiceTest {
 
         // Act & Assert
         UserException exception = assertThrows(UserException.class, 
-                () -> userService.update(1L, updateData, null));
+                () -> userService.update(1L, updateData, new HashSet<>(), new HashSet<>()));
         
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
         assertTrue(exception.getMessage().toLowerCase().contains("email"));

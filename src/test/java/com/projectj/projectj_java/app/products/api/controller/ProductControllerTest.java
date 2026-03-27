@@ -3,6 +3,7 @@ package com.projectj.projectj_java.app.products.api.controller;
 import com.projectj.projectj_java.app.products.application.usecase.ProductUseCase;
 import com.projectj.projectj_java.app.products.api.dto.response.ProductResponse;
 import com.projectj.projectj_java.app.products.domain.model.Product;
+import com.projectj.projectj_java.app.products.infrastructure.storage.ProductImageStorageService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
@@ -31,6 +33,9 @@ class ProductControllerTest {
 
     @MockBean
     private com.projectj.projectj_java.app.products.api.mapper.ProductApiMapper mapper;
+
+        @MockBean
+        private ProductImageStorageService productImageStorageService;
 
     @MockBean
     private com.projectj.projectj_java.app.auth.infrastructure.security.JwtUtils jwtUtils;
@@ -145,10 +150,110 @@ class ProductControllerTest {
     }
 
     @Test
+    @DisplayName("Should return 201 when creating product with multipart image")
+    @org.springframework.security.test.context.support.WithMockUser
+    void createMultipart_ReturnsCreated() throws Exception {
+        Product product = Product.builder()
+                .name("New Product")
+                .code("NP001")
+                .price(new BigDecimal("100.00"))
+                .image("http://localhost/uploads/products/file.png")
+                .build();
+
+        ProductResponse response = ProductResponse.builder()
+                .id(1L)
+                .name("New Product")
+                .image("http://localhost/uploads/products/file.png")
+                .build();
+
+        MockMultipartFile imageFile = new MockMultipartFile(
+                "imageFile",
+                "product.png",
+                "image/png",
+                "fake-image".getBytes()
+        );
+
+        when(productImageStorageService.hasFile(any())).thenReturn(true);
+        when(productImageStorageService.store(any())).thenReturn("/uploads/products/file.png");
+        when(mapper.toDomain(any(com.projectj.projectj_java.app.products.api.dto.request.ProductRequest.class))).thenReturn(product);
+        when(useCase.create(any(Product.class))).thenReturn(product);
+        when(mapper.toResponse(product)).thenReturn(response);
+
+        mockMvc.perform(multipart("/api/v1/products")
+                .file(imageFile)
+                .with(csrf())
+                .param("name", "New Product")
+                .param("code", "NP001")
+                .param("price", "100.00")
+                .param("categoryId", "1")
+                .param("brandId", "1"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.image").value("http://localhost/uploads/products/file.png"));
+
+        verify(productImageStorageService).store(any());
+        verify(useCase).create(any(Product.class));
+    }
+
+    @Test
+    @DisplayName("Should return 200 when updating product with multipart image")
+    @org.springframework.security.test.context.support.WithMockUser
+    void updateMultipart_ReturnsOk() throws Exception {
+        Product existing = Product.builder()
+                .id(1L)
+                .name("Existing Product")
+                .image("http://localhost/uploads/products/old.png")
+                .build();
+
+        Product updated = Product.builder()
+                .id(1L)
+                .name("Updated Product")
+                .image("http://localhost/uploads/products/new.png")
+                .build();
+
+        ProductResponse response = ProductResponse.builder()
+                .id(1L)
+                .name("Updated Product")
+                .image("http://localhost/uploads/products/new.png")
+                .build();
+
+        MockMultipartFile imageFile = new MockMultipartFile(
+                "imageFile",
+                "product.png",
+                "image/png",
+                "fake-image".getBytes()
+        );
+
+        when(productImageStorageService.hasFile(any())).thenReturn(true);
+        when(productImageStorageService.store(any())).thenReturn("/uploads/products/new.png");
+        when(useCase.getById(1L)).thenReturn(existing);
+        when(mapper.toDomain(any(com.projectj.projectj_java.app.products.api.dto.request.UpdateProductRequest.class))).thenReturn(updated);
+        when(useCase.update(eq(1L), any(Product.class))).thenReturn(updated);
+        when(mapper.toResponse(updated)).thenReturn(response);
+
+        mockMvc.perform(multipart("/api/v1/products/1")
+                .file(imageFile)
+                .with(csrf())
+                .param("name", "Updated Product")
+                .with(request -> {
+                    request.setMethod("PUT");
+                    return request;
+                }))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.image").value("http://localhost/uploads/products/new.png"));
+
+        verify(productImageStorageService).deleteByUrl("http://localhost/uploads/products/old.png");
+        verify(useCase).update(eq(1L), any(Product.class));
+    }
+
+    @Test
     @DisplayName("Should return 200 when deleting product")
     @org.springframework.security.test.context.support.WithMockUser
     void delete_ReturnsOk() throws Exception {
         // Arrange
+        Product product = Product.builder().id(1L).image("http://localhost/uploads/products/file.png").build();
+        when(useCase.getById(1L)).thenReturn(product);
         doNothing().when(useCase).delete(1L);
 
         // Act & Assert
@@ -159,6 +264,7 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$.success").value(true));
 
         verify(useCase, times(1)).delete(1L);
+                verify(productImageStorageService).deleteByUrl("http://localhost/uploads/products/file.png");
     }
 
     @Test

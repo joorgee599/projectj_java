@@ -17,6 +17,7 @@ class PermissionApiMapperTest {
         PermissionRequest request = PermissionRequest.builder()
                 .name("NAME")
                 .description("DESC")
+                .module("PRODUCTS")
                 .build();
 
         Permission result = mapper.toDomain(request);
@@ -24,6 +25,7 @@ class PermissionApiMapperTest {
         assertNotNull(result);
         assertEquals("NAME", result.getName());
         assertEquals("DESC", result.getDescription());
+        assertEquals("PRODUCTS", result.getModule());
     }
 
     @Test
@@ -32,6 +34,7 @@ class PermissionApiMapperTest {
                 .id(1L)
                 .name("NAME")
                 .description("DESC")
+                .module("PRODUCTS")
                 .build();
 
         PermissionResponse result = mapper.toResponse(domain);
@@ -40,5 +43,6 @@ class PermissionApiMapperTest {
         assertEquals(1L, result.id());
         assertEquals("NAME", result.name());
         assertEquals("DESC", result.description());
+        assertEquals("PRODUCTS", result.module());
     }
 }

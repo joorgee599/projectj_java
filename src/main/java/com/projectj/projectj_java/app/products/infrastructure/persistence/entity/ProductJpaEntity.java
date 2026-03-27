@@ -46,6 +46,12 @@ public class ProductJpaEntity {
     @Column(columnDefinition = "int default 0")
     private Integer stock;
 
+    @Column(name = "min_stock")
+    private Integer minStock;
+
+    @Column(name = "max_stock")
+    private Integer maxStock;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 

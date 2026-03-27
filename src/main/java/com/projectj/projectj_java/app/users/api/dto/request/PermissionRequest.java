@@ -14,4 +14,5 @@ public class PermissionRequest {
     @NotBlank
     private String name;
     private String description;
+    private String module;
 }

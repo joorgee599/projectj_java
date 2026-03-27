@@ -56,7 +56,7 @@ class RoleControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void create_ShouldReturnCreated() throws Exception {
-        RoleRequest request = new RoleRequest("ADMIN", "D1");
+        RoleRequest request = new RoleRequest("ADMIN", "D1", new HashSet<>());
         RoleResponse response = new RoleResponse(1L, "ADMIN", "D1", new HashSet<>());
 
         when(mapper.toDomain(any())).thenReturn(new Role());

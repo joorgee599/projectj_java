@@ -1,6 +1,7 @@
 package com.projectj.projectj_java.app.users.application.usecase;
 
 import java.util.List;
+import java.util.Set;
 import com.projectj.projectj_java.app.users.domain.model.User;
 
 public interface UserUseCase {
@@ -8,9 +9,9 @@ public interface UserUseCase {
 
     User saveUser(User user);
     
-    User create(User user, Long roleId);
+    User create(User user, Set<Long> roleIds, Set<Long> permissionIds);
     
-    User update(Long id, User user, Long roleId);
+    User update(Long id, User user, Set<Long> roleIds, Set<Long> permissionIds);
     
     void delete(Long id);
     

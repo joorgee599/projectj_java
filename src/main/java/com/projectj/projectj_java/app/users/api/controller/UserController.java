@@ -53,7 +53,7 @@ public class UserController {
     @PostMapping
     public ResponseEntity<ApiReturn<UserResponse>> create(@Valid @RequestBody UserRequest request) {
         User user = userMapper.toDomain(request);
-        User createdUser = userUseCase.create(user, request.roleId());
+        User createdUser = userUseCase.create(user, request.roleIds(), request.permissionIds());
         UserResponse response = userMapper.toResponse(createdUser);
 
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -86,7 +86,7 @@ public class UserController {
             @PathVariable Long id,
             @Valid @RequestBody UpdateUserRequest request) {
         User user = userMapper.toDomain(request);
-        User updatedUser = userUseCase.update(id, user, request.getRoleId());
+        User updatedUser = userUseCase.update(id, user, request.getRoleIds(), request.getPermissionIds());
         UserResponse response = userMapper.toResponse(updatedUser);
 
         return ResponseEntity.ok(ApiReturn.ok("User updated successfully", response));

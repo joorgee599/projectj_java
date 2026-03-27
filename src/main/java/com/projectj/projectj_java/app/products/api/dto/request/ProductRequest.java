@@ -39,4 +39,8 @@ public class ProductRequest {
     private Integer status;
     
     private Integer stock;
+
+    private Integer minStock;
+
+    private Integer maxStock;
 }

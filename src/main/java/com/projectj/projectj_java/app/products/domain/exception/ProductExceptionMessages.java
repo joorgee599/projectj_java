@@ -3,6 +3,8 @@ package com.projectj.projectj_java.app.products.domain.exception;
 public enum ProductExceptionMessages {
     PRODUCT_NOT_FOUND("Product not found"),
     STOCK_NOT_AVAILABLE("Stock not available for this product"),
+    INVALID_IMAGE_FILE("Invalid product image file"),
+    IMAGE_STORAGE_ERROR("Could not store product image"),
     UNEXPECTED_ERROR("Unexpected error in product service");
 
     private final String message;

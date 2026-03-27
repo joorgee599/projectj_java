@@ -19,4 +19,7 @@ public class PermissionEntity {
     private String name;
 
     private String description;
+
+    @Column(length = 50)
+    private String module;
 }

@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import java.util.Set;
 
 @Data
 @Builder
@@ -19,7 +20,9 @@ public class UpdateUserRequest {
     
     private String password;
     
-    private Long roleId;
+    private Set<Long> roleIds;
+    
+    private Set<Long> permissionIds;
     
     private Integer status;
 }

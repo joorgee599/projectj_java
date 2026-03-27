@@ -19,6 +19,8 @@ public record ProductResponse(
         String brandName,
         Integer status,
         Integer stock,
+        Integer minStock,
+        Integer maxStock,
         LocalDateTime createdAt,
         LocalDateTime updatedAt) {
 }

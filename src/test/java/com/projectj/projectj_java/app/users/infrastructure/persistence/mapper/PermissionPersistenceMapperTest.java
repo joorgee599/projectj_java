@@ -17,6 +17,7 @@ class PermissionPersistenceMapperTest {
                 .id(1L)
                 .name("CREATE_USER")
                 .description("Can create users")
+                .module("USERS")
                 .build();
 
         Permission domain = mapper.toDomain(entity);
@@ -25,6 +26,7 @@ class PermissionPersistenceMapperTest {
         assertEquals(entity.getId(), domain.getId());
         assertEquals(entity.getName(), domain.getName());
         assertEquals(entity.getDescription(), domain.getDescription());
+        assertEquals(entity.getModule(), domain.getModule());
     }
 
     @Test
@@ -33,6 +35,7 @@ class PermissionPersistenceMapperTest {
                 .id(1L)
                 .name("CREATE_USER")
                 .description("Can create users")
+                .module("USERS")
                 .build();
 
         PermissionEntity entity = mapper.toEntity(domain);
@@ -41,6 +44,7 @@ class PermissionPersistenceMapperTest {
         assertEquals(domain.getId(), entity.getId());
         assertEquals(domain.getName(), entity.getName());
         assertEquals(domain.getDescription(), entity.getDescription());
+        assertEquals(domain.getModule(), entity.getModule());
     }
 
     @Test

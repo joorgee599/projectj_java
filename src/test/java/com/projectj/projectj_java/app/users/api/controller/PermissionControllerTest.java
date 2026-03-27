@@ -55,8 +55,8 @@ class PermissionControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void create_ShouldReturnCreated() throws Exception {
-        PermissionRequest request = new PermissionRequest("P1", "D1");
-        PermissionResponse response = new PermissionResponse(1L, "P1", "D1");
+        PermissionRequest request = new PermissionRequest("P1", "D1", "PRODUCTS");
+        PermissionResponse response = new PermissionResponse(1L, "P1", "D1", "PRODUCTS");
 
         when(mapper.toDomain(any())).thenReturn(new Permission());
         when(useCase.create(any())).thenReturn(new Permission());

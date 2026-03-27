@@ -74,6 +74,8 @@ public class ProductService implements ProductUseCase {
         if (product.getCategoryId() != null) existingProduct.setCategoryId(product.getCategoryId());
         if (product.getBrandId() != null) existingProduct.setBrandId(product.getBrandId());
         if (product.getStock() != null) existingProduct.setStock(product.getStock());
+        if (product.getMinStock() != null) existingProduct.setMinStock(product.getMinStock());
+        if (product.getMaxStock() != null) existingProduct.setMaxStock(product.getMaxStock());
         if (product.getStatus() != null) existingProduct.setStatus(product.getStatus());
         
         existingProduct.setId(id);
@@ -139,6 +141,8 @@ public class ProductService implements ProductUseCase {
                     .brandName(brandNames.getOrDefault(p.getBrandId(), "Unknown"))
                     .status(p.getStatus())
                     .stock(p.getStock())
+                    .minStock(p.getMinStock())
+                    .maxStock(p.getMaxStock())
                     .createdAt(p.getCreatedAt())
                     .updatedAt(p.getUpdatedAt())
                     .build()).collect(Collectors.toList());
@@ -147,6 +151,17 @@ public class ProductService implements ProductUseCase {
                     HttpStatus.INTERNAL_SERVER_ERROR,
                     ProductExceptionMessages.UNEXPECTED_ERROR.getMessage());
         }
+    }
+
+    @Override
+    @Transactional
+    public void updateStock(Long id, int newStock) {
+        Product existingProduct = repositoryPort.findById(id)
+                .orElseThrow(() -> new ProductException(
+                        HttpStatus.NOT_FOUND,
+                        ProductExceptionMessages.PRODUCT_NOT_FOUND.getMessage()));
+        existingProduct.setStock(newStock);
+        repositoryPort.save(existingProduct);
     }
 
     @Override
