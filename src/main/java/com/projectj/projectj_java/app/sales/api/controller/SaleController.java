@@ -7,10 +7,13 @@ import com.projectj.projectj_java.app.sales.api.dto.response.SaleResponse;
 import com.projectj.projectj_java.app.sales.api.mapper.SaleApiMapper;
 import com.projectj.projectj_java.app.sales.application.usecase.SaleUseCase;
 import com.projectj.projectj_java.shared.response.ApiReturn;
+import com.projectj.projectj_java.shared.response.PagedApiReturn;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -37,7 +40,17 @@ public class SaleController {
     }
 
     @GetMapping
-    @Operation(summary = "List all sales")
+    @Operation(summary = "List sales paginated")
+    public ResponseEntity<PagedApiReturn<SaleResponse>> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        var paged = useCase.getAll(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")));
+        return ResponseEntity.ok(PagedApiReturn.ok("Sales retrieved successfully",
+                paged.map(mapper::toResponse)));
+    }
+
+    @GetMapping("/all")
+    @Operation(summary = "List all sales unpaged")
     public ResponseEntity<ApiReturn<List<SaleResponse>>> getAll() {
         List<SaleResponse> response = mapper.toResponseList(useCase.getAll());
         return ResponseEntity.ok(new ApiReturn<>(true, "Sales retrieved successfully", response));

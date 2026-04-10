@@ -1,6 +1,7 @@
 package com.projectj.projectj_java.app.categories.infrastructure.persistence.adapter.inbound;
 
 import com.projectj.projectj_java.app.categories.domain.model.Category;
+import com.projectj.projectj_java.app.categories.infrastructure.persistence.adapter.outbound.CategoryRepositoryAdapter;
 import com.projectj.projectj_java.app.categories.infrastructure.persistence.entity.CategoryJpaEntity;
 import com.projectj.projectj_java.app.categories.infrastructure.persistence.mapper.CategoryPersistenceMapper;
 import com.projectj.projectj_java.app.categories.infrastructure.persistence.repository.SpringDataCategoryRepository;
@@ -10,6 +11,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import java.util.Arrays;
 import java.util.List;
@@ -46,16 +50,30 @@ class CategoryRepositoryAdapterTest {
     }
 
     @Test
-    void findAll_ShouldReturnList() {
-        when(repository.findAll()).thenReturn(Arrays.asList(entity));
+    void findAll_ShouldReturnPage() {
+        PageRequest pageable = PageRequest.of(0, 20);
+        when(repository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(entity), pageable, 1));
         when(mapper.toDomain(entity)).thenReturn(domain);
 
-        List<Category> result = adapter.findAll();
+        Page<Category> result = adapter.findAll(pageable);
+
+        assertNotNull(result);
+        assertEquals(1, result.getTotalElements());
+        assertEquals(domain.getName(), result.getContent().get(0).getName());
+        verify(repository).findAll(pageable);
+    }
+
+    @Test
+    void findAllActive_ShouldReturnList() {
+        when(repository.findAllActive()).thenReturn(List.of(entity));
+        when(mapper.toDomain(entity)).thenReturn(domain);
+
+        List<Category> result = adapter.findAllActive();
 
         assertNotNull(result);
         assertEquals(1, result.size());
         assertEquals(domain.getName(), result.get(0).getName());
-        verify(repository).findAll();
+        verify(repository).findAllActive();
     }
 
     @Test
@@ -81,5 +99,30 @@ class CategoryRepositoryAdapterTest {
         assertNotNull(result);
         assertEquals(1, result.size());
         verify(repository).findAllById(ids);
+    }
+
+    @Test
+    void existsByName_ShouldReturnTrue() {
+        when(repository.existsByName("Test Category")).thenReturn(true);
+
+        assertTrue(adapter.existsByName("Test Category"));
+        verify(repository).existsByName("Test Category");
+    }
+
+    @Test
+    void existsByNameAndIdNot_ShouldReturnFalse() {
+        when(repository.existsByNameAndIdNot("Other Category", 1L)).thenReturn(false);
+
+        assertFalse(adapter.existsByNameAndIdNot("Other Category", 1L));
+        verify(repository).existsByNameAndIdNot("Other Category", 1L);
+    }
+
+    @Test
+    void deleteById_ShouldSoftDelete() {
+        doNothing().when(repository).softDeleteById(1L);
+
+        adapter.deleteById(1L);
+
+        verify(repository).softDeleteById(1L);
     }
 }

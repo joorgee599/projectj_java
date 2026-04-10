@@ -2,11 +2,14 @@ package com.projectj.projectj_java.app.sales.application.usecase;
 
 import com.projectj.projectj_java.app.sales.domain.model.Sale;
 import com.projectj.projectj_java.app.sales.domain.model.SaleDetail;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Optional;
 
 public interface SaleUseCase {
+    Page<Sale> getAll(Pageable pageable);
     List<Sale> getAll();
     Sale getById(Long id);
     List<Sale> getByClientId(Long clientId);

@@ -17,14 +17,14 @@ public interface ClientApiMapper {
     @Mapping(target = "status", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
-    @Mapping(target = "user", ignore = true)
+    @Mapping(target = "deletedAt", ignore = true)
     Client toDomain(ClientRequest request);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "userId", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
-    @Mapping(target = "user", ignore = true)
+    @Mapping(target = "deletedAt", ignore = true)
     Client toDomain(UpdateClientRequest request);
 
     ClientResponse toResponse(Client client);

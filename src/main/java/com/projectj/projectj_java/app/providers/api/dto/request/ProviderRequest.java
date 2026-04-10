@@ -34,6 +34,4 @@ public class ProviderRequest {
     private String address;
     
     private String description;
-    
-    private Integer status;
 }

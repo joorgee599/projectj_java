@@ -30,10 +30,10 @@ class BrandApiMapperTest {
         BrandResponse response = mapper.toResponse(brand);
 
         assertNotNull(response);
-        assertEquals(1L, response.getId());
-        assertEquals("Nike", response.getName());
-        assertEquals("Sports brand", response.getDescription());
-        assertEquals(1, response.getStatus());
+        assertEquals(1L, response.id());
+        assertEquals("Nike", response.name());
+        assertEquals("Sports brand", response.description());
+        assertEquals(1, response.status());
     }
 
     @Test
@@ -46,21 +46,21 @@ class BrandApiMapperTest {
 
         assertNotNull(responses);
         assertEquals(2, responses.size());
-        assertEquals(1L, responses.get(0).getId());
-        assertEquals(2L, responses.get(1).getId());
+        assertEquals(1L, responses.get(0).id());
+        assertEquals(2L, responses.get(1).id());
     }
 
     @Test
-    @DisplayName("Should map BrandRequest to Brand domain")
+    @DisplayName("Should map BrandRequest to Brand domain (no status)")
     void toDomain_FromRequest_Successful() {
-        BrandRequest request = new BrandRequest("Puma", "Athletic brand", 1);
+        BrandRequest request = new BrandRequest("Puma", "Athletic brand");
 
         Brand domain = mapper.toDomain(request);
 
         assertNotNull(domain);
         assertEquals("Puma", domain.getName());
         assertEquals("Athletic brand", domain.getDescription());
-        assertEquals(1, domain.getStatus());
+        assertNull(domain.getStatus());
     }
 
     @Test

@@ -1,18 +1,20 @@
 package com.projectj.projectj_java.app.users.api.controller;
 
-import com.projectj.projectj_java.app.users.domain.model.User;
 import com.projectj.projectj_java.app.users.application.usecase.UserUseCase;
 import com.projectj.projectj_java.app.users.api.dto.request.UserRequest;
 import com.projectj.projectj_java.app.users.api.dto.request.UpdateUserRequest;
 import com.projectj.projectj_java.app.users.api.dto.response.UserResponse;
 import com.projectj.projectj_java.app.users.api.mapper.UserMapper;
 import com.projectj.projectj_java.shared.response.ApiReturn;
+import com.projectj.projectj_java.shared.response.PagedApiReturn;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -28,20 +30,24 @@ public class UserController {
     private final UserUseCase userUseCase;
     private final UserMapper userMapper;
 
-    @Operation(summary = "List users", description = "Retrieves a list of all users.")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Users retrieved successfully."),
-            @ApiResponse(responseCode = "400", description = "Invalid request."),
-            @ApiResponse(responseCode = "500", description = "Internal server error.")
-    })
-    @GetMapping
-    public ResponseEntity<ApiReturn<List<UserResponse>>> getUsers() {
-        List<User> users = userUseCase.getUsers();
-        List<UserResponse> response = userMapper.toResponseList(users);
+    @GetMapping("/all")
+    @Operation(summary = "List all active users")
+    public ResponseEntity<ApiReturn<List<UserResponse>>> getAllActive() {
+        List<UserResponse> response = userMapper.toResponseList(userUseCase.getAllActive());
+        return ResponseEntity.ok(ApiReturn.ok("Users retrieved successfully", response));
+    }
 
-        return ResponseEntity.ok(ApiReturn.ok(
+    @GetMapping
+    @Operation(summary = "List all users paginated")
+    public ResponseEntity<PagedApiReturn<UserResponse>> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        PageRequest pageable = PageRequest.of(page, size, Sort.by("id"));
+        PagedApiReturn<UserResponse> response = PagedApiReturn.ok(
                 "Users retrieved successfully",
-                response));
+                userUseCase.getAll(pageable).map(userMapper::toResponse)
+        );
+        return ResponseEntity.ok(response);
     }
 
     @Operation(summary = "Create a new user", description = "Creates a new user with assigned role.")
@@ -52,52 +58,28 @@ public class UserController {
     })
     @PostMapping
     public ResponseEntity<ApiReturn<UserResponse>> create(@Valid @RequestBody UserRequest request) {
-        User user = userMapper.toDomain(request);
-        User createdUser = userUseCase.create(user, request.roleIds(), request.permissionIds());
-        UserResponse response = userMapper.toResponse(createdUser);
-
+        UserResponse response = userMapper.toResponse(userUseCase.create(userMapper.toDomain(request), request.roleIds(), request.permissionIds()));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiReturn.ok("User created successfully", response));
     }
 
-    @Operation(summary = "Get user by ID", description = "Retrieves a user by their ID.")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "User retrieved successfully."),
-            @ApiResponse(responseCode = "404", description = "User not found."),
-            @ApiResponse(responseCode = "500", description = "Internal server error.")
-    })
+    @Operation(summary = "Get user by ID")
     @GetMapping("/{id}")
     public ResponseEntity<ApiReturn<UserResponse>> getById(@PathVariable Long id) {
-        User user = userUseCase.getById(id);
-        UserResponse response = userMapper.toResponse(user);
-
+        UserResponse response = userMapper.toResponse(userUseCase.getById(id));
         return ResponseEntity.ok(ApiReturn.ok("User retrieved successfully", response));
     }
 
-    @Operation(summary = "Update a user", description = "Updates an existing user.")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "User updated successfully."),
-            @ApiResponse(responseCode = "404", description = "User not found."),
-            @ApiResponse(responseCode = "400", description = "Invalid request or email already exists."),
-            @ApiResponse(responseCode = "500", description = "Internal server error.")
-    })
+    @Operation(summary = "Update a user")
     @PutMapping("/{id}")
     public ResponseEntity<ApiReturn<UserResponse>> update(
             @PathVariable Long id,
             @Valid @RequestBody UpdateUserRequest request) {
-        User user = userMapper.toDomain(request);
-        User updatedUser = userUseCase.update(id, user, request.getRoleIds(), request.getPermissionIds());
-        UserResponse response = userMapper.toResponse(updatedUser);
-
+        UserResponse response = userMapper.toResponse(userUseCase.update(id, userMapper.toDomain(request), request.getRoleIds(), request.getPermissionIds()));
         return ResponseEntity.ok(ApiReturn.ok("User updated successfully", response));
     }
 
-    @Operation(summary = "Delete a user", description = "Deletes a user by their ID.")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "User deleted successfully."),
-            @ApiResponse(responseCode = "404", description = "User not found."),
-            @ApiResponse(responseCode = "500", description = "Internal server error.")
-    })
+    @Operation(summary = "Delete a user")
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiReturn<Void>> delete(@PathVariable Long id) {
         userUseCase.delete(id);
@@ -105,51 +87,30 @@ public class UserController {
         return ResponseEntity.ok(ApiReturn.ok("User deleted successfully", null));
     }
 
-    @Operation(summary = "Update user status", description = "Updates the status of a user.")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "User status updated successfully."),
-            @ApiResponse(responseCode = "404", description = "User not found."),
-            @ApiResponse(responseCode = "500", description = "Internal server error.")
-    })
+    @Operation(summary = "Update user status")
     @PatchMapping("/{id}/status")
     public ResponseEntity<ApiReturn<UserResponse>> updateStatus(
             @PathVariable Long id,
             @RequestParam Integer status) {
-        User user = userUseCase.updateStatus(id, status);
-        UserResponse response = userMapper.toResponse(user);
-
+        UserResponse response = userMapper.toResponse(userUseCase.updateStatus(id, status));
         return ResponseEntity.ok(ApiReturn.ok("User status updated successfully", response));
     }
 
-    @Operation(summary = "Assign role to user", description = "Assigns a role to a user.")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Role assigned successfully."),
-            @ApiResponse(responseCode = "404", description = "User or role not found."),
-            @ApiResponse(responseCode = "500", description = "Internal server error.")
-    })
+    @Operation(summary = "Assign role to user")
     @PostMapping("/{userId}/roles/{roleId}")
     public ResponseEntity<ApiReturn<UserResponse>> assignRole(
             @PathVariable Long userId,
             @PathVariable Long roleId) {
-        User user = userUseCase.assignRole(userId, roleId);
-        UserResponse response = userMapper.toResponse(user);
-
+        UserResponse response = userMapper.toResponse(userUseCase.assignRole(userId, roleId));
         return ResponseEntity.ok(ApiReturn.ok("Role assigned successfully", response));
     }
 
-    @Operation(summary = "Remove role from user", description = "Removes a role from a user.")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Role removed successfully."),
-            @ApiResponse(responseCode = "404", description = "User or role not found."),
-            @ApiResponse(responseCode = "500", description = "Internal server error.")
-    })
+    @Operation(summary = "Remove role from user")
     @DeleteMapping("/{userId}/roles/{roleId}")
     public ResponseEntity<ApiReturn<UserResponse>> removeRole(
             @PathVariable Long userId,
             @PathVariable Long roleId) {
-        User user = userUseCase.removeRole(userId, roleId);
-        UserResponse response = userMapper.toResponse(user);
-
+        UserResponse response = userMapper.toResponse(userUseCase.removeRole(userId, roleId));
         return ResponseEntity.ok(ApiReturn.ok("Role removed successfully", response));
     }
 }

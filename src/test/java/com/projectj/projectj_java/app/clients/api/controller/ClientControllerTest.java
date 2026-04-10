@@ -10,11 +10,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Collections;
+import java.util.List;
 
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -42,20 +45,40 @@ class ClientControllerTest {
     private ObjectMapper objectMapper;
 
     @Test
-    @DisplayName("Should return 200 and list of clients")
+    @DisplayName("Should return 200 and paginated list of clients")
     @WithMockUser
     void getAll_ReturnsOk() throws Exception {
         ClientResponse response = new ClientResponse(1L, 10L, "John Doe", 
                 "john@example.com", "12345678", "555-1234", "123 Main St", 1, null, null);
-        when(useCase.getAll()).thenReturn(Collections.singletonList(Client.builder().build()));
-        when(mapper.toResponseList(anyList())).thenReturn(Collections.singletonList(response));
+        Client client = Client.builder().id(1L).name("John Doe").build();
+        when(useCase.getAll(PageRequest.of(0, 20, org.springframework.data.domain.Sort.by("id"))))
+                .thenReturn(new PageImpl<>(List.of(client), PageRequest.of(0, 20), 1));
+        when(mapper.toResponse(client)).thenReturn(response);
 
         mockMvc.perform(get("/api/v1/clients").contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data[0].id").value(1))
+                .andExpect(jsonPath("$.totalElements").value(1));
+
+        verify(useCase, times(1)).getAll(PageRequest.of(0, 20, org.springframework.data.domain.Sort.by("id")));
+    }
+
+    @Test
+    @DisplayName("Should return 200 and active list of clients")
+    @WithMockUser
+    void getAllActive_ReturnsOk() throws Exception {
+        ClientResponse response = new ClientResponse(1L, 10L, "John Doe",
+                "john@example.com", "12345678", "555-1234", "123 Main St", 1, null, null);
+        when(useCase.getAllActive()).thenReturn(Collections.singletonList(Client.builder().build()));
+        when(mapper.toResponseList(anyList())).thenReturn(Collections.singletonList(response));
+
+        mockMvc.perform(get("/api/v1/clients/all").contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data[0].id").value(1));
 
-        verify(useCase, times(1)).getAll();
+        verify(useCase, times(1)).getAllActive();
     }
 
     @Test

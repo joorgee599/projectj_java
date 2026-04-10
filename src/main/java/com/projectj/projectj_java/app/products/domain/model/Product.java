@@ -20,7 +20,9 @@ public class Product {
     private BigDecimal price;
     private String image;
     private Long categoryId;
+    private String categoryName;
     private Long brandId;
+    private String brandName;
     private Integer status;
     private Integer stock;
     private Integer minStock;

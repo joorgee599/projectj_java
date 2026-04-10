@@ -3,8 +3,12 @@ package com.projectj.projectj_java.app.users.application.usecase;
 import java.util.List;
 import java.util.Set;
 import com.projectj.projectj_java.app.users.domain.model.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface UserUseCase {
+    Page<User> getAll(Pageable pageable);
+    List<User> getAllActive();
     List<User> getUsers();
 
     User saveUser(User user);

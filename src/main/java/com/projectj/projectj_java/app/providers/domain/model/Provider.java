@@ -22,4 +22,5 @@ public class Provider {
     private Integer status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private LocalDateTime deletedAt;
 }

@@ -10,6 +10,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
 
 import java.util.Arrays;
 import java.util.List;
@@ -38,15 +42,30 @@ class BrandServiceTest {
     }
 
     @Test
-    @DisplayName("Should return all brands")
+    @DisplayName("Should return paginated brands")
     void getAll_Successful() {
-        when(repositoryPort.findAll()).thenReturn(Arrays.asList(brand1));
-        
-        List<Brand> result = brandService.getAll();
-        
+        PageRequest pageable = PageRequest.of(0, 20);
+        when(repositoryPort.findAll(pageable)).thenReturn(new PageImpl<>(List.of(brand1), pageable, 1));
+
+        Page<Brand> result = brandService.getAll(pageable);
+
+        assertNotNull(result);
+        assertEquals(1, result.getTotalElements());
+        assertEquals("Samsung", result.getContent().get(0).getName());
+        verify(repositoryPort, times(1)).findAll(pageable);
+    }
+
+    @Test
+    @DisplayName("Should return active brands without pagination")
+    void getAllActive_Successful() {
+        when(repositoryPort.findAllActive()).thenReturn(List.of(brand1));
+
+        List<Brand> result = brandService.getAllActive();
+
         assertNotNull(result);
         assertEquals(1, result.size());
-        verify(repositoryPort, times(1)).findAll();
+        assertEquals("Samsung", result.get(0).getName());
+        verify(repositoryPort, times(1)).findAllActive();
     }
 
     @Test
@@ -71,19 +90,32 @@ class BrandServiceTest {
     }
 
     @Test
-    @DisplayName("Should create brand successfully")
+    @DisplayName("Should create brand successfully with default status 1")
     void create_Successful() {
         Brand newBrand = Brand.builder()
                 .name("Apple")
                 .description("Premium electronics")
                 .build();
-        
+
+        when(repositoryPort.existsByName("Apple")).thenReturn(false);
         when(repositoryPort.save(any(Brand.class))).thenReturn(newBrand);
 
         Brand result = brandService.create(newBrand);
 
         assertNotNull(result);
-        verify(repositoryPort, times(1)).save(any(Brand.class));
+        assertEquals(1, newBrand.getStatus());
+        verify(repositoryPort).existsByName("Apple");
+        verify(repositoryPort).save(any(Brand.class));
+    }
+
+    @Test
+    @DisplayName("Should throw exception when creating brand with duplicate name")
+    void create_DuplicateName_ThrowsException() {
+        when(repositoryPort.existsByName("Samsung")).thenReturn(true);
+
+        BrandException ex = assertThrows(BrandException.class, () -> brandService.create(brand1));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
+        verify(repositoryPort, never()).save(any());
     }
 
     @Test
@@ -93,15 +125,30 @@ class BrandServiceTest {
                 .name("Updated Samsung")
                 .description("Updated description")
                 .build();
-        
+
         when(repositoryPort.findById(1L)).thenReturn(Optional.of(brand1));
+        when(repositoryPort.existsByNameAndIdNot("Updated Samsung", 1L)).thenReturn(false);
         when(repositoryPort.save(any(Brand.class))).thenReturn(brand1);
 
         Brand result = brandService.update(1L, updateData);
 
         assertNotNull(result);
-        verify(repositoryPort, times(1)).findById(1L);
-        verify(repositoryPort, times(1)).save(any(Brand.class));
+        verify(repositoryPort).findById(1L);
+        verify(repositoryPort).existsByNameAndIdNot("Updated Samsung", 1L);
+        verify(repositoryPort).save(any(Brand.class));
+    }
+
+    @Test
+    @DisplayName("Should throw exception when updating to duplicate name")
+    void update_DuplicateName_ThrowsException() {
+        Brand updateData = Brand.builder().name("Sony").build();
+
+        when(repositoryPort.findById(1L)).thenReturn(Optional.of(brand1));
+        when(repositoryPort.existsByNameAndIdNot("Sony", 1L)).thenReturn(true);
+
+        BrandException ex = assertThrows(BrandException.class, () -> brandService.update(1L, updateData));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
+        verify(repositoryPort, never()).save(any());
     }
 
     @Test
@@ -110,10 +157,10 @@ class BrandServiceTest {
         Brand updateData = Brand.builder()
                 .name("Updated")
                 .build();
-        
+
         when(repositoryPort.findById(999L)).thenReturn(Optional.empty());
 
-        assertThrows(Exception.class, () -> brandService.update(999L, updateData));
+        assertThrows(BrandException.class, () -> brandService.update(999L, updateData));
         verify(repositoryPort, times(1)).findById(999L);
         verify(repositoryPort, never()).save(any(Brand.class));
     }

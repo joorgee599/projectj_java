@@ -5,11 +5,14 @@ import com.projectj.projectj_java.app.users.api.dto.response.RoleResponse;
 import com.projectj.projectj_java.app.users.api.mapper.RoleApiMapper;
 import com.projectj.projectj_java.app.users.application.usecase.RoleUseCase;
 import com.projectj.projectj_java.shared.response.ApiReturn;
+import com.projectj.projectj_java.shared.response.PagedApiReturn;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -34,11 +37,24 @@ public class RoleController {
                 .body(new ApiReturn<>(true, "Role created successfully", response));
     }
 
-    @GetMapping
+    @GetMapping("/all")
     @Operation(summary = "List all roles")
     public ResponseEntity<ApiReturn<List<RoleResponse>>> getAll() {
         List<RoleResponse> response = mapper.toResponseList(useCase.getAll());
         return ResponseEntity.ok(new ApiReturn<>(true, "Roles retrieved successfully", response));
+    }
+
+    @GetMapping
+    @Operation(summary = "List all roles paginated")
+    public ResponseEntity<PagedApiReturn<RoleResponse>> getAllPaged(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        PageRequest pageable = PageRequest.of(page, size, Sort.by("id"));
+        PagedApiReturn<RoleResponse> response = PagedApiReturn.ok(
+                "Roles retrieved successfully",
+                useCase.getAll(pageable).map(mapper::toResponse)
+        );
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/{id}")

@@ -11,6 +11,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
@@ -45,11 +48,23 @@ class RoleControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    void getAll_ShouldReturnOk() throws Exception {
+    void getAll_Paginated_ShouldReturnOk() throws Exception {
+        PageRequest pageable = PageRequest.of(0, 20, Sort.by("id"));
+        when(useCase.getAll(any())).thenReturn(new PageImpl<>(List.of(new Role()), pageable, 1));
+        when(mapper.toResponse(any())).thenReturn(new RoleResponse(1L, "ADMIN", "D1", new HashSet<>()));
+
+        mockMvc.perform(get("/api/v1/roles"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void getAll_Unpaged_ShouldReturnOk() throws Exception {
         when(useCase.getAll()).thenReturn(List.of());
         when(mapper.toResponseList(any())).thenReturn(List.of());
 
-        mockMvc.perform(get("/api/v1/roles"))
+        mockMvc.perform(get("/api/v1/roles/all"))
                 .andExpect(status().isOk());
     }
 

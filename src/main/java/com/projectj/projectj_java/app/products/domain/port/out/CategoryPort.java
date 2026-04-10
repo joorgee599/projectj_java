@@ -4,5 +4,5 @@ import java.util.Map;
 import java.util.Set;
 
 public interface CategoryPort {
-    Map<Long, String> obtenerNombresPorIds(Set<Long> ids);
+    Map<Long, String> getNamesById(Set<Long> ids);
 }

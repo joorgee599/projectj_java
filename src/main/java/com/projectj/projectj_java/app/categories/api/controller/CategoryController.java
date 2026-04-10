@@ -6,10 +6,13 @@ import com.projectj.projectj_java.app.categories.api.dto.response.CategoryRespon
 import com.projectj.projectj_java.app.categories.api.mapper.CategoryApiMapper;
 import com.projectj.projectj_java.app.categories.application.usecase.CategoryUseCase;
 import com.projectj.projectj_java.shared.response.ApiReturn;
+import com.projectj.projectj_java.shared.response.PagedApiReturn;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -33,11 +36,24 @@ public class CategoryController {
                 .body(new ApiReturn<>(true, "Category created successfully", response));
     }
 
+    @GetMapping("/all")
+    @Operation(summary = "List all active categories without pagination")
+    public ResponseEntity<ApiReturn<List<CategoryResponse>>> getAllActive() {
+        List<CategoryResponse> response = mapper.toResponseList(useCase.getAllActive());
+        return ResponseEntity.ok(new ApiReturn<>(true, "Categories retrieved successfully", response));
+    }
+
     @GetMapping
     @Operation(summary = "List all categories")
-    public ResponseEntity<ApiReturn<List<CategoryResponse>>> getAll() {
-        List<CategoryResponse> response = mapper.toResponseList(useCase.getAll());
-        return ResponseEntity.ok(new ApiReturn<>(true, "Categories retrieved successfully", response));
+    public ResponseEntity<PagedApiReturn<CategoryResponse>> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        PageRequest pageable = PageRequest.of(page, size, Sort.by("id"));
+        PagedApiReturn<CategoryResponse> response = PagedApiReturn.ok(
+                "Categories retrieved successfully",
+                useCase.getAll(pageable).map(mapper::toResponse)
+        );
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/{id}")

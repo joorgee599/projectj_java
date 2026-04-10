@@ -1,16 +1,17 @@
 package com.projectj.projectj_java.app.clients.infrastructure.persistence.entity;
 
-import com.projectj.projectj_java.app.users.infrastructure.persistence.entity.UserEntity;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "clients")
+@SQLRestriction("deleted_at IS NULL")
 @Data
 @Builder
 @NoArgsConstructor
@@ -47,12 +48,10 @@ public class ClientEntity {
     
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
-    
-    // Optional: ManyToOne relationship to User
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", insertable = false, updatable = false)
-    private UserEntity user;
-    
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();

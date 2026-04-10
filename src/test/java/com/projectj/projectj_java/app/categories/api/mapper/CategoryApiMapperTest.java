@@ -30,10 +30,10 @@ class CategoryApiMapperTest {
         CategoryResponse response = mapper.toResponse(category);
 
         assertNotNull(response);
-        assertEquals(1L, response.getId());
-        assertEquals("Electronics", response.getName());
-        assertEquals("Electronic devices", response.getDescription());
-        assertEquals(1, response.getStatus());
+        assertEquals(1L, response.id());
+        assertEquals("Electronics", response.name());
+        assertEquals("Electronic devices", response.description());
+        assertEquals(1, response.status());
     }
 
     @Test
@@ -46,21 +46,21 @@ class CategoryApiMapperTest {
 
         assertNotNull(responses);
         assertEquals(2, responses.size());
-        assertEquals(1L, responses.get(0).getId());
-        assertEquals(2L, responses.get(1).getId());
+        assertEquals(1L, responses.get(0).id());
+        assertEquals(2L, responses.get(1).id());
     }
 
     @Test
-    @DisplayName("Should map CategoryRequest to Category domain")
+    @DisplayName("Should map CategoryRequest to Category domain (no status)")
     void toDomain_FromRequest_Successful() {
-        CategoryRequest request = new CategoryRequest("Furniture", "Home furniture", 1);
+        CategoryRequest request = new CategoryRequest("Furniture", "Home furniture");
 
         Category domain = mapper.toDomain(request);
 
         assertNotNull(domain);
         assertEquals("Furniture", domain.getName());
         assertEquals("Home furniture", domain.getDescription());
-        assertEquals(1, domain.getStatus());
+        assertNull(domain.getStatus());
     }
 
     @Test

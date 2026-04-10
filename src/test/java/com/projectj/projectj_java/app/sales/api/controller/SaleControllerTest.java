@@ -29,6 +29,11 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+
 @WebMvcTest(SaleController.class)
 class SaleControllerTest {
 
@@ -95,16 +100,37 @@ class SaleControllerTest {
     }
 
     @Test
-    @DisplayName("Should return 200 and list of sales")
+    @DisplayName("Should return 200 and paginated list of sales")
     @WithMockUser
     void getAll_ReturnsOk() throws Exception {
+        Sale domain = Sale.builder().id(1L).build();
+        SaleResponse response = buildResponse();
+        Page<Sale> salePage = new PageImpl<>(List.of(domain), PageRequest.of(0, 20), 1);
+
+        when(useCase.getAll(any(Pageable.class))).thenReturn(salePage);
+        when(mapper.toResponse(domain)).thenReturn(response);
+
+        mockMvc.perform(get("/api/v1/sales").contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data[0].id").value(1))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.page").value(0));
+
+        verify(useCase).getAll(any(Pageable.class));
+    }
+
+    @Test
+    @DisplayName("Should return 200 and full unpaged list from /all")
+    @WithMockUser
+    void getAllUnpaged_ReturnsOk() throws Exception {
         Sale domain = Sale.builder().id(1L).build();
         SaleResponse response = buildResponse();
 
         when(useCase.getAll()).thenReturn(Collections.singletonList(domain));
         when(mapper.toResponseList(anyList())).thenReturn(Collections.singletonList(response));
 
-        mockMvc.perform(get("/api/v1/sales").contentType(MediaType.APPLICATION_JSON))
+        mockMvc.perform(get("/api/v1/sales/all").contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data[0].id").value(1));

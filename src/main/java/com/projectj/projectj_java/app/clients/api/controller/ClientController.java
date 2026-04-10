@@ -6,10 +6,13 @@ import com.projectj.projectj_java.app.clients.api.dto.response.ClientResponse;
 import com.projectj.projectj_java.app.clients.api.mapper.ClientApiMapper;
 import com.projectj.projectj_java.app.clients.application.usecase.ClientUseCase;
 import com.projectj.projectj_java.shared.response.ApiReturn;
+import com.projectj.projectj_java.shared.response.PagedApiReturn;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -34,11 +37,24 @@ public class ClientController {
                 .body(new ApiReturn<>(true, "Client created successfully", response));
     }
 
+    @GetMapping("/all")
+    @Operation(summary = "List all active clients without pagination")
+    public ResponseEntity<ApiReturn<List<ClientResponse>>> getAllActive() {
+        List<ClientResponse> response = mapper.toResponseList(useCase.getAllActive());
+        return ResponseEntity.ok(new ApiReturn<>(true, "Clients retrieved successfully", response));
+    }
+
     @GetMapping
     @Operation(summary = "List all clients")
-    public ResponseEntity<ApiReturn<List<ClientResponse>>> getAll() {
-        List<ClientResponse> response = mapper.toResponseList(useCase.getAll());
-        return ResponseEntity.ok(new ApiReturn<>(true, "Clients retrieved successfully", response));
+    public ResponseEntity<PagedApiReturn<ClientResponse>> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        PageRequest pageable = PageRequest.of(page, size, Sort.by("id"));
+        PagedApiReturn<ClientResponse> response = PagedApiReturn.ok(
+                "Clients retrieved successfully",
+                useCase.getAll(pageable).map(mapper::toResponse)
+        );
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/{id}")
@@ -58,10 +74,10 @@ public class ClientController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Delete a client (User account is preserved)")
+    @Operation(summary = "Soft delete a client and its linked user")
     public ResponseEntity<ApiReturn<Void>> delete(@PathVariable Long id) {
         useCase.delete(id);
-        return ResponseEntity.ok(new ApiReturn<>(true, "Client deleted successfully", null));
+        return ResponseEntity.ok(new ApiReturn<>(true, "Client archived successfully", null));
     }
 
     @PatchMapping("/{id}/status")

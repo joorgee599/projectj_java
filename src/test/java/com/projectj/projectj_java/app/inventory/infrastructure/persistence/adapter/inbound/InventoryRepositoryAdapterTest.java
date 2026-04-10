@@ -4,6 +4,8 @@ import com.projectj.projectj_java.app.inventory.domain.model.Inventory;
 import com.projectj.projectj_java.app.inventory.domain.model.InventoryDetail;
 import com.projectj.projectj_java.app.inventory.domain.model.InventoryStatus;
 import com.projectj.projectj_java.app.inventory.domain.model.MovementType;
+import com.projectj.projectj_java.app.inventory.infrastructure.persistence.adapter.outbound.InventoryDetailRepositoryAdapter;
+import com.projectj.projectj_java.app.inventory.infrastructure.persistence.adapter.outbound.InventoryRepositoryAdapter;
 import com.projectj.projectj_java.app.inventory.infrastructure.persistence.entity.InventoryDetailEntity;
 import com.projectj.projectj_java.app.inventory.infrastructure.persistence.entity.InventoryEntity;
 import com.projectj.projectj_java.app.inventory.infrastructure.persistence.mapper.InventoryDetailPersistenceMapper;
@@ -20,6 +22,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -59,6 +66,23 @@ class InventoryRepositoryAdapterTest {
 
         assertEquals(1, result.size());
         assertEquals("INV-001", result.get(0).getDocument());
+    }
+
+    @Test
+    @DisplayName("findAll paged should return mapped page of domain objects")
+    void findAll_Paged_ShouldReturnPagedDomain() {
+        Pageable pageable = PageRequest.of(0, 20);
+        Page<InventoryEntity> entityPage = new PageImpl<>(List.of(inventoryEntity), pageable, 1);
+
+        when(inventoryRepository.findAll(pageable)).thenReturn(entityPage);
+        when(inventoryMapper.toDomain(inventoryEntity)).thenReturn(inventoryDomain);
+
+        Page<Inventory> result = inventoryAdapter.findAll(pageable);
+
+        assertNotNull(result);
+        assertEquals(1, result.getTotalElements());
+        assertEquals("INV-001", result.getContent().get(0).getDocument());
+        verify(inventoryRepository).findAll(pageable);
     }
 
     @Test

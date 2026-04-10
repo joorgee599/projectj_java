@@ -12,6 +12,8 @@ import com.projectj.projectj_java.app.sales.domain.port.out.ProductPort;
 import com.projectj.projectj_java.app.sales.domain.port.out.SaleDetailRepositoryPort;
 import com.projectj.projectj_java.app.sales.domain.port.out.SaleRepositoryPort;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +31,13 @@ public class SaleService implements SaleUseCase {
     private final SaleRepositoryPort saleRepositoryPort;
     private final SaleDetailRepositoryPort saleDetailRepositoryPort;
     private final ProductPort productPort;
+
+    @Override
+    public Page<Sale> getAll(Pageable pageable) {
+        Page<Sale> page = saleRepositoryPort.findAll(pageable);
+        page.getContent().forEach(s -> s.setDetails(saleDetailRepositoryPort.findBySaleId(s.getId())));
+        return page;
+    }
 
     @Override
     public List<Sale> getAll() {

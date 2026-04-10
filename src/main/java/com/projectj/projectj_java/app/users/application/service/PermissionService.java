@@ -6,6 +6,8 @@ import com.projectj.projectj_java.app.users.domain.port.out.PermissionRepository
 import com.projectj.projectj_java.app.users.domain.exception.UserException;
 import com.projectj.projectj_java.app.users.domain.exception.UserExceptionMessages;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,20 +39,18 @@ public class PermissionService implements PermissionUseCase {
     }
 
     @Override
-    @Transactional
-    public void delete(Long id) {
-        getById(id);
-        repositoryPort.deleteById(id);
-    }
-
-    @Override
     public Permission getById(Long id) {
         return repositoryPort.findById(id)
                 .orElseThrow(() -> new UserException(HttpStatus.NOT_FOUND, "Permission not found"));
     }
 
     @Override
-    public List<Permission> getAll() {
+    public Page<Permission> getAll(Pageable pageable) {
+        return repositoryPort.findAll(pageable);
+    }
+
+    @Override
+    public List<Permission> getAllUnpaged() {
         return repositoryPort.findAll();
     }
 }

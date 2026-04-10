@@ -5,6 +5,7 @@ import com.projectj.projectj_java.app.users.domain.model.Role;
 import com.projectj.projectj_java.app.users.domain.model.User;
 import com.projectj.projectj_java.app.users.domain.port.out.PasswordHasherPort;
 import com.projectj.projectj_java.app.users.domain.port.out.RoleRepositoryPort;
+import com.projectj.projectj_java.app.users.domain.port.out.UserClientPort;
 import com.projectj.projectj_java.app.users.domain.port.out.UserRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -34,6 +35,9 @@ class UserServiceTest {
 
     @Mock
     private PasswordHasherPort passwordHasherPort;
+
+    @Mock
+    private UserClientPort userClientPort;
 
     @InjectMocks
     private UserService userService;
@@ -262,14 +266,16 @@ class UserServiceTest {
     void delete_Successful() {
         // Arrange
         when(userRepositoryPort.findById(1L)).thenReturn(Optional.of(user1));
-        doNothing().when(userRepositoryPort).deleteById(1L);
+        doNothing().when(userRepositoryPort).softDeleteById(1L);
+        doNothing().when(userClientPort).softDeleteClientByUserId(1L);
 
         // Act
         userService.delete(1L);
 
         // Assert
         verify(userRepositoryPort, times(1)).findById(1L);
-        verify(userRepositoryPort, times(1)).deleteById(1L);
+        verify(userRepositoryPort, times(1)).softDeleteById(1L);
+        verify(userClientPort, times(1)).softDeleteClientByUserId(1L);
     }
 
     @Test
@@ -285,7 +291,7 @@ class UserServiceTest {
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
         assertTrue(exception.getMessage().toLowerCase().contains("not found"));
         verify(userRepositoryPort, times(1)).findById(999L);
-        verify(userRepositoryPort, never()).deleteById(anyLong());
+        verify(userRepositoryPort, never()).softDeleteById(anyLong());
     }
 
     @Test

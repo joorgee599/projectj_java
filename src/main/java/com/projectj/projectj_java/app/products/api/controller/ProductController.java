@@ -5,22 +5,21 @@ import com.projectj.projectj_java.app.products.api.dto.request.UpdateProductRequ
 import com.projectj.projectj_java.app.products.api.dto.response.ProductResponse;
 import com.projectj.projectj_java.app.products.api.mapper.ProductApiMapper;
 import com.projectj.projectj_java.app.products.application.usecase.ProductUseCase;
-import com.projectj.projectj_java.app.products.infrastructure.storage.ProductImageStorageService;
-import com.projectj.projectj_java.app.products.domain.model.Product;
 import com.projectj.projectj_java.shared.response.ApiReturn;
+import com.projectj.projectj_java.shared.response.PagedApiReturn;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
-
+import java.io.IOException;
 import java.util.List;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1/products")
@@ -30,47 +29,43 @@ public class ProductController {
 
     private final ProductUseCase useCase;
     private final ProductApiMapper mapper;
-    private final ProductImageStorageService productImageStorageService;
-
-    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "Create a new product")
-    public ResponseEntity<ApiReturn<ProductResponse>> create(@Valid @RequestBody ProductRequest request) {
-        normalize(request);
-        ProductResponse response = mapper.toResponse(useCase.create(mapper.toDomain(request)));
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(new ApiReturn<>(true, "Product created successfully", response));
-    }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "Create a new product with optional image upload")
-    public ResponseEntity<ApiReturn<ProductResponse>> createMultipart(
+    @Operation(summary = "Create a new product")
+    public ResponseEntity<ApiReturn<ProductResponse>> create(
             @Valid @ModelAttribute ProductRequest request,
             @RequestParam(value = "imageFile", required = false) MultipartFile imageFile
     ) {
-        String storedPath = null;
+        request.normalize();
         try {
-            normalize(request);
-            if (productImageStorageService.hasFile(imageFile)) {
-                storedPath = productImageStorageService.store(imageFile);
-                request.setImage(buildAbsoluteImageUrl(storedPath));
-            }
-
-            ProductResponse response = mapper.toResponse(useCase.create(mapper.toDomain(request)));
+            ProductResponse response = (imageFile != null && !imageFile.isEmpty())
+                    ? mapper.toResponse(useCase.createWithImage(mapper.toDomain(request), imageFile.getInputStream(), imageFile.getOriginalFilename(), imageFile.getContentType()))
+                    : mapper.toResponse(useCase.create(mapper.toDomain(request)));
             return ResponseEntity.status(HttpStatus.CREATED)
                     .body(new ApiReturn<>(true, "Product created successfully", response));
-        } catch (RuntimeException exception) {
-            if (storedPath != null) {
-                productImageStorageService.deleteByPublicPath(storedPath);
-            }
-            throw exception;
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Invalid product image file", e);
         }
+    }
+
+    @GetMapping("/all")
+    @Operation(summary = "List all products without pagination")
+    public ResponseEntity<ApiReturn<List<ProductResponse>>> getAllUnpaged() {
+        return ResponseEntity.ok(new ApiReturn<>(true, "Products retrieved successfully",
+                mapper.toResponseList(useCase.getAllUnpaged())));
     }
 
     @GetMapping
     @Operation(summary = "List all products")
-    public ResponseEntity<ApiReturn<List<ProductResponse>>> getAll() {
-        List<ProductResponse> response = useCase.getAllEnriched();
-        return ResponseEntity.ok(new ApiReturn<>(true, "Products retrieved successfully", response));
+    public ResponseEntity<PagedApiReturn<ProductResponse>> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        PageRequest pageable = PageRequest.of(page, size, Sort.by("id"));
+        PagedApiReturn<ProductResponse> response = PagedApiReturn.ok(
+                "Products retrieved successfully",
+                useCase.getAll(pageable).map(mapper::toResponse)
+        );
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/{id}")
@@ -80,51 +75,28 @@ public class ProductController {
         return ResponseEntity.ok(new ApiReturn<>(true, "Product retrieved successfully", response));
     }
 
-    @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "Update a product")
-    public ResponseEntity<ApiReturn<ProductResponse>> update(@PathVariable Long id, @Valid @RequestBody UpdateProductRequest request) {
-        normalize(request);
-        ProductResponse response = mapper.toResponse(useCase.update(id, mapper.toDomain(request)));
-        return ResponseEntity.ok(new ApiReturn<>(true, "Product updated successfully", response));
-    }
-
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "Update a product with optional image upload")
-    public ResponseEntity<ApiReturn<ProductResponse>> updateMultipart(
+    @Operation(summary = "Update a product")
+    public ResponseEntity<ApiReturn<ProductResponse>> update(
             @PathVariable Long id,
             @Valid @ModelAttribute UpdateProductRequest request,
             @RequestParam(value = "imageFile", required = false) MultipartFile imageFile
     ) {
-        String storedPath = null;
-        String previousImageUrl = null;
+        request.normalize();
         try {
-            normalize(request);
-            if (productImageStorageService.hasFile(imageFile)) {
-                Product existingProduct = useCase.getById(id);
-                previousImageUrl = existingProduct.getImage();
-                storedPath = productImageStorageService.store(imageFile);
-                request.setImage(buildAbsoluteImageUrl(storedPath));
-            }
-
-            ProductResponse response = mapper.toResponse(useCase.update(id, mapper.toDomain(request)));
-            if (previousImageUrl != null) {
-                productImageStorageService.deleteByUrl(previousImageUrl);
-            }
+            ProductResponse response = (imageFile != null && !imageFile.isEmpty())
+                    ? mapper.toResponse(useCase.updateWithImage(id, mapper.toDomain(request), imageFile.getInputStream(), imageFile.getOriginalFilename(), imageFile.getContentType()))
+                    : mapper.toResponse(useCase.update(id, mapper.toDomain(request)));
             return ResponseEntity.ok(new ApiReturn<>(true, "Product updated successfully", response));
-        } catch (RuntimeException exception) {
-            if (storedPath != null) {
-                productImageStorageService.deleteByPublicPath(storedPath);
-            }
-            throw exception;
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Invalid product image file", e);
         }
     }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete a product")
     public ResponseEntity<ApiReturn<Void>> delete(@PathVariable Long id) {
-        Product existingProduct = useCase.getById(id);
         useCase.delete(id);
-        productImageStorageService.deleteByUrl(existingProduct.getImage());
         return ResponseEntity.ok(new ApiReturn<>(true, "Product deleted successfully", null));
     }
 
@@ -137,27 +109,4 @@ public class ProductController {
         return ResponseEntity.ok(new ApiReturn<>(true, "Product status updated successfully", response));
     }
 
-    private void normalize(ProductRequest request) {
-        request.setName(trimToNull(request.getName()));
-        request.setDescription(trimToNull(request.getDescription()));
-        request.setCode(trimToNull(request.getCode()));
-        request.setImage(trimToNull(request.getImage()));
-    }
-
-    private void normalize(UpdateProductRequest request) {
-        request.setName(trimToNull(request.getName()));
-        request.setDescription(trimToNull(request.getDescription()));
-        request.setCode(trimToNull(request.getCode()));
-        request.setImage(trimToNull(request.getImage()));
-    }
-
-    private String trimToNull(String value) {
-        return StringUtils.hasText(value) ? value.trim() : null;
-    }
-
-    private String buildAbsoluteImageUrl(String publicPath) {
-        return ServletUriComponentsBuilder.fromCurrentContextPath()
-                .path(publicPath)
-                .toUriString();
-    }
 }

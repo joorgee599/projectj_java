@@ -1,6 +1,5 @@
 package com.projectj.projectj_java.app.clients.domain.model;
 
-import com.projectj.projectj_java.app.users.domain.model.User;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -23,7 +22,5 @@ public class Client {
     private Integer status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-    
-    // Optional: User relationship for fetching
-    private User user;
+    private LocalDateTime deletedAt;
 }

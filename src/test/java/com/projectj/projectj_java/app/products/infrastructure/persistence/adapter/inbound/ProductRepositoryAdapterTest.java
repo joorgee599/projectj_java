@@ -1,6 +1,7 @@
 package com.projectj.projectj_java.app.products.infrastructure.persistence.adapter.inbound;
 
 import com.projectj.projectj_java.app.products.domain.model.Product;
+import com.projectj.projectj_java.app.products.infrastructure.persistence.adapter.outbound.ProductRepositoryAdapter;
 import com.projectj.projectj_java.app.products.infrastructure.persistence.entity.ProductJpaEntity;
 import com.projectj.projectj_java.app.products.infrastructure.persistence.mapper.ProductPersistenceMapper;
 import com.projectj.projectj_java.app.products.infrastructure.persistence.repository.SpringDataProductRepository;

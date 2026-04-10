@@ -10,6 +10,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import java.util.Collections;
 import java.util.List;
@@ -43,18 +46,28 @@ class ProviderServiceTest {
     }
 
     @Test
-    @DisplayName("Should return list of providers")
+    @DisplayName("Should return paginated providers")
     void getAll_Successful() {
-        // Arrange
-        when(repositoryPort.findAll()).thenReturn(Collections.singletonList(provider1));
+        PageRequest pageable = PageRequest.of(0, 20);
+        when(repositoryPort.findAll(pageable)).thenReturn(new PageImpl<>(Collections.singletonList(provider1), pageable, 1));
 
-        // Act
-        List<Provider> result = providerService.getAll();
+        Page<Provider> result = providerService.getAll(pageable);
 
-        // Assert
+        assertNotNull(result);
+        assertEquals(1, result.getContent().size());
+        verify(repositoryPort, times(1)).findAll(pageable);
+    }
+
+    @Test
+    @DisplayName("Should return active providers without pagination")
+    void getAllActive_Successful() {
+        when(repositoryPort.findAllActive()).thenReturn(Collections.singletonList(provider1));
+
+        List<Provider> result = providerService.getAllActive();
+
         assertNotNull(result);
         assertEquals(1, result.size());
-        verify(repositoryPort, times(1)).findAll();
+        verify(repositoryPort, times(1)).findAllActive();
     }
 
     @Test
@@ -86,7 +99,6 @@ class ProviderServiceTest {
     @Test
     @DisplayName("Should create provider successfully")
     void create_Successful() {
-        // Arrange
         Provider newProvider = Provider.builder()
                 .name("New Provider")
                 .email("new@provider.com")
@@ -96,11 +108,10 @@ class ProviderServiceTest {
         when(repositoryPort.existsByEmail("new@provider.com")).thenReturn(false);
         when(repositoryPort.save(any(Provider.class))).thenReturn(newProvider);
 
-        // Act
         Provider result = providerService.create(newProvider);
 
-        // Assert
         assertNotNull(result);
+        assertEquals(1, newProvider.getStatus());
         verify(repositoryPort, times(1)).existsByEmail("new@provider.com");
         verify(repositoryPort, times(1)).save(any(Provider.class));
     }

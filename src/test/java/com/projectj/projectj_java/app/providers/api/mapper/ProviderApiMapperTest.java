@@ -34,14 +34,14 @@ class ProviderApiMapperTest {
         ProviderResponse response = mapper.toResponse(provider);
 
         assertNotNull(response);
-        assertEquals(1L, response.getId());
-        assertEquals("Acme Corp", response.getName());
-        assertEquals("John Smith", response.getContactName());
-        assertEquals("john@acme.com", response.getEmail());
-        assertEquals("555-1234", response.getPhone());
-        assertEquals("123 Main St", response.getAddress());
-        assertEquals("Leading supplier", response.getDescription());
-        assertEquals(1, response.getStatus());
+        assertEquals(1L, response.id());
+        assertEquals("Acme Corp", response.name());
+        assertEquals("John Smith", response.contactName());
+        assertEquals("john@acme.com", response.email());
+        assertEquals("555-1234", response.phone());
+        assertEquals("123 Main St", response.address());
+        assertEquals("Leading supplier", response.description());
+        assertEquals(1, response.status());
     }
 
     @Test
@@ -54,8 +54,8 @@ class ProviderApiMapperTest {
 
         assertNotNull(responses);
         assertEquals(2, responses.size());
-        assertEquals(1L, responses.get(0).getId());
-        assertEquals(2L, responses.get(1).getId());
+        assertEquals(1L, responses.get(0).id());
+        assertEquals(2L, responses.get(1).id());
     }
 
     @Test

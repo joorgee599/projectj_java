@@ -2,10 +2,14 @@ package com.projectj.projectj_java.app.users.application.service;
 
 import com.projectj.projectj_java.app.users.domain.exception.UserException;
 import com.projectj.projectj_java.app.users.domain.exception.UserExceptionMessages;
+import com.projectj.projectj_java.app.users.domain.model.Permission;
 import com.projectj.projectj_java.app.users.domain.model.Role;
 import com.projectj.projectj_java.app.users.domain.model.User;
 import com.projectj.projectj_java.app.users.application.usecase.UserUseCase;
+import com.projectj.projectj_java.app.users.domain.port.out.UserClientPort;
 import com.projectj.projectj_java.app.users.domain.port.out.UserRepositoryPort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import com.projectj.projectj_java.app.users.domain.port.out.RoleRepositoryPort;
 import com.projectj.projectj_java.app.users.domain.port.out.PermissionRepositoryPort;
 import com.projectj.projectj_java.app.users.domain.port.out.PasswordHasherPort; 
@@ -27,6 +31,17 @@ public class UserService implements UserUseCase {
     private final RoleRepositoryPort roleRepositoryPort;
     private final PermissionRepositoryPort permissionRepositoryPort;
     private final PasswordHasherPort passwordHasherPort;
+    private final UserClientPort userClientPort;
+
+    @Override
+    public Page<User> getAll(Pageable pageable) {
+        return userRepositoryPort.findAll(pageable);
+    }
+
+    @Override
+    public List<User> getAllActive() {
+        return userRepositoryPort.findAllActive();
+    }
 
     @Override
     public List<User> getUsers() {
@@ -81,9 +96,9 @@ public class UserService implements UserUseCase {
 
         // Assign permissions
         if (permissionIds != null && !permissionIds.isEmpty()) {
-            Set<com.projectj.projectj_java.app.users.domain.model.Permission> permissions = new HashSet<>();
+            Set<Permission> permissions = new HashSet<>();
             for (Long permId : permissionIds) {
-                com.projectj.projectj_java.app.users.domain.model.Permission perm = permissionRepositoryPort.findById(permId)
+                Permission perm = permissionRepositoryPort.findById(permId)
                         .orElseThrow(() -> new UserException(
                                 HttpStatus.BAD_REQUEST,
                                 "Permission not found: " + permId));
@@ -159,13 +174,13 @@ public class UserService implements UserUseCase {
     @Override
     @Transactional
     public void delete(Long id) {
-        // Validate user exists
         if (!userRepositoryPort.findById(id).isPresent()) {
             throw new UserException(
                     HttpStatus.NOT_FOUND,
                     UserExceptionMessages.USER_NOT_FOUND.getMessage());
         }
-        userRepositoryPort.deleteById(id);
+        userRepositoryPort.softDeleteById(id);
+        userClientPort.softDeleteClientByUserId(id);
     }
 
     @Override

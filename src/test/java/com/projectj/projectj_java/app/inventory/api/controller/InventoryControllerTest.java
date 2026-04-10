@@ -20,6 +20,13 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.Collections;
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -57,15 +64,37 @@ class InventoryControllerTest {
     }
 
     @Test
-    @DisplayName("Should return 200 and list of inventories")
+    @DisplayName("Should return 200 and paginated list of inventories")
     @WithMockUser
     void getAll_ReturnsOk() throws Exception {
-        InventoryResponse response = buildResponse();
         Inventory domain = Inventory.builder().id(1L).build();
+        InventoryResponse response = buildResponse();
+        Page<Inventory> invPage = new PageImpl<>(List.of(domain), PageRequest.of(0, 20), 1);
+
+        when(useCase.getAll(any(Pageable.class))).thenReturn(invPage);
+        when(mapper.toResponse(domain)).thenReturn(response);
+
+        mockMvc.perform(get("/api/v1/inventories").contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data[0].id").value(1))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.page").value(0));
+
+        verify(useCase).getAll(any(Pageable.class));
+    }
+
+    @Test
+    @DisplayName("Should return 200 and full unpaged list from /all")
+    @WithMockUser
+    void getAllUnpaged_ReturnsOk() throws Exception {
+        Inventory domain = Inventory.builder().id(1L).build();
+        InventoryResponse response = buildResponse();
+
         when(useCase.getAll()).thenReturn(Collections.singletonList(domain));
         when(mapper.toResponseList(anyList())).thenReturn(Collections.singletonList(response));
 
-        mockMvc.perform(get("/api/v1/inventories").contentType(MediaType.APPLICATION_JSON))
+        mockMvc.perform(get("/api/v1/inventories/all").contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data[0].id").value(1));

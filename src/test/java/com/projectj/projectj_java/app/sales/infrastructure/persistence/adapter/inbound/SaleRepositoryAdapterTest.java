@@ -2,6 +2,7 @@ package com.projectj.projectj_java.app.sales.infrastructure.persistence.adapter.
 
 import com.projectj.projectj_java.app.sales.domain.model.Sale;
 import com.projectj.projectj_java.app.sales.domain.model.SaleStatus;
+import com.projectj.projectj_java.app.sales.infrastructure.persistence.adapter.outbound.SaleRepositoryAdapter;
 import com.projectj.projectj_java.app.sales.infrastructure.persistence.entity.SaleEntity;
 import com.projectj.projectj_java.app.sales.infrastructure.persistence.mapper.SalePersistenceMapper;
 import com.projectj.projectj_java.app.sales.infrastructure.persistence.repository.SpringDataSaleRepository;
@@ -16,6 +17,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -61,6 +67,23 @@ class SaleRepositoryAdapterTest {
         assertNotNull(result);
         assertEquals(1, result.size());
         verify(repository).findAll();
+    }
+
+    @Test
+    @DisplayName("Should return paged sales")
+    void findAll_Paged_Successful() {
+        Pageable pageable = PageRequest.of(0, 20);
+        Page<SaleEntity> entityPage = new PageImpl<>(List.of(entity1), pageable, 1);
+
+        when(repository.findAll(pageable)).thenReturn(entityPage);
+        when(mapper.toDomain(entity1)).thenReturn(domain1);
+
+        Page<Sale> result = adapter.findAll(pageable);
+
+        assertNotNull(result);
+        assertEquals(1, result.getTotalElements());
+        assertEquals(1L, result.getContent().get(0).getId());
+        verify(repository).findAll(pageable);
     }
 
     @Test

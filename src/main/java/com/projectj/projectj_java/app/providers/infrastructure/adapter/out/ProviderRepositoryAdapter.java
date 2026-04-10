@@ -6,6 +6,8 @@ import com.projectj.projectj_java.app.providers.infrastructure.entity.ProviderEn
 import com.projectj.projectj_java.app.providers.infrastructure.mapper.ProviderPersistenceMapper;
 import com.projectj.projectj_java.app.providers.infrastructure.repository.JpaProviderRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -19,8 +21,13 @@ public class ProviderRepositoryAdapter implements ProviderRepositoryPort {
     private final ProviderPersistenceMapper mapper;
 
     @Override
-    public List<Provider> findAll() {
-        return mapper.toDomainList(repository.findAll());
+    public Page<Provider> findAll(Pageable pageable) {
+        return repository.findAll(pageable).map(mapper::toDomain);
+    }
+
+    @Override
+    public List<Provider> findAllActive() {
+        return mapper.toDomainList(repository.findAllActive());
     }
 
     @Override
@@ -42,7 +49,7 @@ public class ProviderRepositoryAdapter implements ProviderRepositoryPort {
 
     @Override
     public void deleteById(Long id) {
-        repository.deleteById(id);
+        repository.softDeleteById(id);
     }
 
     @Override

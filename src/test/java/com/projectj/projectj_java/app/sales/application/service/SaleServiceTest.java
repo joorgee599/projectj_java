@@ -15,6 +15,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -77,6 +81,25 @@ class SaleServiceTest {
         assertEquals(1, result.size());
         assertNotNull(result.get(0).getDetails());
         verify(saleRepositoryPort).findAll();
+        verify(saleDetailRepositoryPort).findBySaleId(1L);
+    }
+
+    @Test
+    @DisplayName("Should return paginated sales with their details")
+    void getAll_Paged_Successful() {
+        Pageable pageable = PageRequest.of(0, 20);
+        Page<Sale> page = new PageImpl<>(List.of(sale1), pageable, 1);
+
+        when(saleRepositoryPort.findAll(pageable)).thenReturn(page);
+        when(saleDetailRepositoryPort.findBySaleId(1L)).thenReturn(List.of(detail1));
+
+        Page<Sale> result = saleService.getAll(pageable);
+
+        assertNotNull(result);
+        assertEquals(1, result.getTotalElements());
+        assertEquals(1, result.getContent().size());
+        assertNotNull(result.getContent().get(0).getDetails());
+        verify(saleRepositoryPort).findAll(pageable);
         verify(saleDetailRepositoryPort).findBySaleId(1L);
     }
 

@@ -6,10 +6,13 @@ import com.projectj.projectj_java.app.inventory.api.dto.response.InventoryRespon
 import com.projectj.projectj_java.app.inventory.api.mapper.InventoryApiMapper;
 import com.projectj.projectj_java.app.inventory.application.usecase.InventoryUseCase;
 import com.projectj.projectj_java.shared.response.ApiReturn;
+import com.projectj.projectj_java.shared.response.PagedApiReturn;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -34,7 +37,17 @@ public class InventoryController {
     }
 
     @GetMapping
-    @Operation(summary = "List all inventory movements")
+    @Operation(summary = "List inventory movements paginated")
+    public ResponseEntity<PagedApiReturn<InventoryResponse>> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        var paged = useCase.getAll(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")));
+        return ResponseEntity.ok(PagedApiReturn.ok("Inventories retrieved successfully",
+                paged.map(mapper::toResponse)));
+    }
+
+    @GetMapping("/all")
+    @Operation(summary = "List all inventory movements unpaged")
     public ResponseEntity<ApiReturn<List<InventoryResponse>>> getAll() {
         List<InventoryResponse> response = mapper.toResponseList(useCase.getAll());
         return ResponseEntity.ok(new ApiReturn<>(true, "Inventories retrieved successfully", response));

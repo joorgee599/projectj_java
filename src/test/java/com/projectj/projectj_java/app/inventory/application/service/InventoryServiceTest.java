@@ -16,6 +16,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Optional;
@@ -66,6 +70,25 @@ class InventoryServiceTest {
         assertNotNull(result);
         assertEquals(1, result.size());
         verify(inventoryRepositoryPort).findAll();
+    }
+
+    @Test
+    @DisplayName("Should return paginated inventories with their details")
+    void getAll_Paged_Successful() {
+        Pageable pageable = PageRequest.of(0, 20);
+        Page<Inventory> page = new PageImpl<>(List.of(inventory1), pageable, 1);
+
+        when(inventoryRepositoryPort.findAll(pageable)).thenReturn(page);
+        when(detailRepositoryPort.findByInventoryId(1L)).thenReturn(List.of(detail1));
+
+        Page<Inventory> result = inventoryService.getAll(pageable);
+
+        assertNotNull(result);
+        assertEquals(1, result.getTotalElements());
+        assertEquals(1, result.getContent().size());
+        assertNotNull(result.getContent().get(0).getDetails());
+        verify(inventoryRepositoryPort).findAll(pageable);
+        verify(detailRepositoryPort).findByInventoryId(1L);
     }
 
     // --- getById ---

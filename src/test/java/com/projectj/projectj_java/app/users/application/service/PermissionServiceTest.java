@@ -9,6 +9,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 
 import java.util.List;
@@ -86,20 +89,21 @@ class PermissionServiceTest {
     }
 
     @Test
-    void delete_ShouldCallRepository() {
-        when(repositoryPort.findById(1L)).thenReturn(Optional.of(permission));
-        doNothing().when(repositoryPort).deleteById(1L);
+    void getAll_ShouldReturnPage() {
+        PageRequest pageable = PageRequest.of(0, 20);
+        when(repositoryPort.findAll(pageable)).thenReturn(new PageImpl<>(List.of(permission), pageable, 1));
 
-        service.delete(1L);
+        Page<Permission> result = service.getAll(pageable);
 
-        verify(repositoryPort).deleteById(1L);
+        assertFalse(result.isEmpty());
+        assertEquals(1, result.getContent().size());
     }
 
     @Test
-    void getAll_ShouldReturnList() {
+    void getAllUnpaged_ShouldReturnList() {
         when(repositoryPort.findAll()).thenReturn(List.of(permission));
 
-        List<Permission> result = service.getAll();
+        List<Permission> result = service.getAllUnpaged();
 
         assertFalse(result.isEmpty());
         assertEquals(1, result.size());

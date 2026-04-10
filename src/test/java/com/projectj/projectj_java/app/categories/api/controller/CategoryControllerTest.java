@@ -10,10 +10,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Collections;
+import java.util.List;
 
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -42,20 +45,41 @@ class CategoryControllerTest {
     private ObjectMapper objectMapper;
 
     @Test
-    @DisplayName("Should return 200 and list of categories")
+    @DisplayName("Should return 200 and paginated list of categories")
     @org.springframework.security.test.context.support.WithMockUser
     void getAll_ReturnsOk() throws Exception {
-        CategoryResponse response = CategoryResponse.builder().id(1L).name("Test Category").build();
-        when(useCase.getAll()).thenReturn(Collections.singletonList(Category.builder().build()));
-        when(mapper.toResponseList(anyList())).thenReturn(Collections.singletonList(response));
+        Category category = Category.builder().id(1L).name("Test Category").build();
+        when(useCase.getAll(PageRequest.of(0, 20, org.springframework.data.domain.Sort.by("id"))))
+                .thenReturn(new PageImpl<>(List.of(category), PageRequest.of(0, 20), 1));
+        when(mapper.toResponse(category)).thenReturn(CategoryResponse.builder().id(1L).name("Test Category").build());
 
         mockMvc.perform(get("/api/v1/categories")
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data[0].id").value(1))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(20));
+
+        verify(useCase, times(1)).getAll(PageRequest.of(0, 20, org.springframework.data.domain.Sort.by("id")));
+    }
+
+    @Test
+    @DisplayName("Should return 200 and active list of categories without pagination")
+    @org.springframework.security.test.context.support.WithMockUser
+    void getAllActive_ReturnsOk() throws Exception {
+        CategoryResponse response = CategoryResponse.builder().id(1L).name("Test Category").build();
+        when(useCase.getAllActive()).thenReturn(Collections.singletonList(Category.builder().build()));
+        when(mapper.toResponseList(anyList())).thenReturn(Collections.singletonList(response));
+
+        mockMvc.perform(get("/api/v1/categories/all")
+                .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data[0].id").value(1));
 
-        verify(useCase, times(1)).getAll();
+        verify(useCase, times(1)).getAllActive();
     }
 
     @Test

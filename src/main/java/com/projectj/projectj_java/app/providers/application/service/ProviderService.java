@@ -6,6 +6,8 @@ import com.projectj.projectj_java.app.providers.domain.exception.ProviderExcepti
 import com.projectj.projectj_java.app.providers.domain.model.Provider;
 import com.projectj.projectj_java.app.providers.domain.port.out.ProviderRepositoryPort;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,31 +23,24 @@ public class ProviderService implements ProviderUseCase {
     @Override
     @Transactional
     public Provider create(Provider provider) {
-        // Validate unique email
         if (repositoryPort.existsByEmail(provider.getEmail())) {
             throw new ProviderException(
                     HttpStatus.BAD_REQUEST,
                     ProviderExceptionMessages.PROVIDER_EMAIL_ALREADY_EXISTS.getMessage());
         }
-        
-        // Set default values
-        if (provider.getStatus() == null) {
-            provider.setStatus(1);
-        }
-        
+
+        provider.setStatus(1);
         return repositoryPort.save(provider);
     }
 
     @Override
     @Transactional
     public Provider update(Long id, Provider provider) {
-        // Verify provider exists
         Provider existingProvider = repositoryPort.findById(id)
                 .orElseThrow(() -> new ProviderException(
                         HttpStatus.NOT_FOUND,
                         ProviderExceptionMessages.PROVIDER_NOT_FOUND.getMessage()));
-        
-        // Validate unique email if changed
+
         if (provider.getEmail() != null && !provider.getEmail().equals(existingProvider.getEmail())) {
             if (repositoryPort.existsByEmailAndIdNot(provider.getEmail(), id)) {
                 throw new ProviderException(
@@ -53,8 +48,7 @@ public class ProviderService implements ProviderUseCase {
                         ProviderExceptionMessages.PROVIDER_EMAIL_ALREADY_EXISTS.getMessage());
             }
         }
-        
-        // Update only provided fields
+
         if (provider.getName() != null) existingProvider.setName(provider.getName());
         if (provider.getContactName() != null) existingProvider.setContactName(provider.getContactName());
         if (provider.getEmail() != null) existingProvider.setEmail(provider.getEmail());
@@ -87,25 +81,18 @@ public class ProviderService implements ProviderUseCase {
     }
 
     @Override
-    public List<Provider> getAll() {
-        try {
-            return repositoryPort.findAll();
-        } catch (Exception e) {
-            throw new ProviderException(
-                    HttpStatus.INTERNAL_SERVER_ERROR,
-                    ProviderExceptionMessages.UNEXPECTED_ERROR.getMessage());
-        }
+    public Page<Provider> getAll(Pageable pageable) {
+        return repositoryPort.findAll(pageable);
+    }
+
+    @Override
+    public List<Provider> getAllActive() {
+        return repositoryPort.findAllActive();
     }
 
     @Override
     public List<Provider> getAllByIds(List<Long> ids) {
-        try {
-            return repositoryPort.findAllById(ids);
-        } catch (Exception e) {
-            throw new ProviderException(
-                    HttpStatus.INTERNAL_SERVER_ERROR,
-                    ProviderExceptionMessages.UNEXPECTED_ERROR.getMessage());
-        }
+        return repositoryPort.findAllById(ids);
     }
 
     @Override

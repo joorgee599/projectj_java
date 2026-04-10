@@ -1,6 +1,8 @@
 package com.projectj.projectj_java.app.providers.application.usecase;
 
 import com.projectj.projectj_java.app.providers.domain.model.Provider;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
@@ -18,7 +20,9 @@ public interface ProviderUseCase {
     
     Provider getById(Long id);
     
-    List<Provider> getAll();
+    Page<Provider> getAll(Pageable pageable);
+
+    List<Provider> getAllActive();
     
     List<Provider> getAllByIds(List<Long> ids);
     

@@ -21,4 +21,5 @@ public class User {
     private Set<Permission> directPermissions;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private LocalDateTime deletedAt;
 }

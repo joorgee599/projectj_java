@@ -7,6 +7,8 @@ import com.projectj.projectj_java.app.users.domain.port.out.PermissionRepository
 import com.projectj.projectj_java.app.users.domain.port.out.RoleRepositoryPort;
 import com.projectj.projectj_java.app.users.domain.exception.UserException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,6 +70,9 @@ public class RoleService implements RoleUseCase {
     @Transactional
     public void delete(Long id) {
         getById(id);
+        if (roleRepositoryPort.hasUsers(id)) {
+            throw new UserException(HttpStatus.CONFLICT, "Cannot delete role: it has assigned users");
+        }
         roleRepositoryPort.deleteById(id);
     }
 
@@ -75,6 +80,11 @@ public class RoleService implements RoleUseCase {
     public Role getById(Long id) {
         return roleRepositoryPort.findById(id)
                 .orElseThrow(() -> new UserException(HttpStatus.NOT_FOUND, "Role not found"));
+    }
+
+    @Override
+    public Page<Role> getAll(Pageable pageable) {
+        return roleRepositoryPort.findAll(pageable);
     }
 
     @Override

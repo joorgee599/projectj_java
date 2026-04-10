@@ -6,10 +6,13 @@ import com.projectj.projectj_java.app.brands.api.dto.response.BrandResponse;
 import com.projectj.projectj_java.app.brands.api.mapper.BrandApiMapper;
 import com.projectj.projectj_java.app.brands.application.usecase.BrandUseCase;
 import com.projectj.projectj_java.shared.response.ApiReturn;
+import com.projectj.projectj_java.shared.response.PagedApiReturn;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -33,11 +36,24 @@ public class BrandController {
                 .body(new ApiReturn<>(true, "Brand created successfully", response));
     }
 
+    @GetMapping("/all")
+    @Operation(summary = "List all active brands without pagination")
+    public ResponseEntity<ApiReturn<List<BrandResponse>>> getAllActive() {
+        List<BrandResponse> response = mapper.toResponseList(useCase.getAllActive());
+        return ResponseEntity.ok(new ApiReturn<>(true, "Brands retrieved successfully", response));
+    }
+
     @GetMapping
     @Operation(summary = "List all brands")
-    public ResponseEntity<ApiReturn<List<BrandResponse>>> getAll() {
-        List<BrandResponse> response = mapper.toResponseList(useCase.getAll());
-        return ResponseEntity.ok(new ApiReturn<>(true, "Brands retrieved successfully", response));
+    public ResponseEntity<PagedApiReturn<BrandResponse>> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        PageRequest pageable = PageRequest.of(page, size, Sort.by("id"));
+        PagedApiReturn<BrandResponse> response = PagedApiReturn.ok(
+                "Brands retrieved successfully",
+                useCase.getAll(pageable).map(mapper::toResponse)
+        );
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/{id}")

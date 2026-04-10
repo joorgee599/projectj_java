@@ -10,6 +10,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import java.util.Arrays;
 import java.util.List;
@@ -53,16 +56,29 @@ class ProviderRepositoryAdapterTest {
     }
 
     @Test
-    void findAll_ShouldReturnList() {
-        when(repository.findAll()).thenReturn(Arrays.asList(entity));
-        when(mapper.toDomainList(anyList())).thenReturn(Arrays.asList(domain));
+    void findAll_ShouldReturnPage() {
+        PageRequest pageable = PageRequest.of(0, 20);
+        when(repository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(entity), pageable, 1));
+        when(mapper.toDomain(entity)).thenReturn(domain);
 
-        List<Provider> result = adapter.findAll();
+        Page<Provider> result = adapter.findAll(pageable);
+
+        assertNotNull(result);
+        assertEquals(1, result.getContent().size());
+        assertEquals(domain.getName(), result.getContent().get(0).getName());
+        verify(repository).findAll(pageable);
+    }
+
+    @Test
+    void findAllActive_ShouldReturnList() {
+        when(repository.findAllActive()).thenReturn(List.of(entity));
+        when(mapper.toDomainList(anyList())).thenReturn(List.of(domain));
+
+        List<Provider> result = adapter.findAllActive();
 
         assertNotNull(result);
         assertEquals(1, result.size());
-        assertEquals(domain.getName(), result.get(0).getName());
-        verify(repository).findAll();
+        verify(repository).findAllActive();
     }
 
     @Test
@@ -105,11 +121,11 @@ class ProviderRepositoryAdapterTest {
 
     @Test
     void deleteById_ShouldCallRepository() {
-        doNothing().when(repository).deleteById(1L);
+        doNothing().when(repository).softDeleteById(1L);
 
         adapter.deleteById(1L);
 
-        verify(repository).deleteById(1L);
+        verify(repository).softDeleteById(1L);
     }
 
     @Test

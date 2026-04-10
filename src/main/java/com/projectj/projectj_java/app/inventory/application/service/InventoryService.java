@@ -12,6 +12,8 @@ import com.projectj.projectj_java.app.inventory.domain.port.out.InventoryDetailR
 import com.projectj.projectj_java.app.inventory.domain.port.out.InventoryRepositoryPort;
 import com.projectj.projectj_java.app.inventory.domain.port.out.ProductStockPort;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +28,15 @@ public class InventoryService implements InventoryUseCase {
     private final InventoryRepositoryPort inventoryRepositoryPort;
     private final InventoryDetailRepositoryPort detailRepositoryPort;
     private final ProductStockPort productStockPort;
+
+    @Override
+    public Page<Inventory> getAll(Pageable pageable) {
+        Page<Inventory> page = inventoryRepositoryPort.findAll(pageable);
+        page.getContent().forEach(inv ->
+            inv.setDetails(detailRepositoryPort.findByInventoryId(inv.getId()))
+        );
+        return page;
+    }
 
     @Override
     public List<Inventory> getAll() {

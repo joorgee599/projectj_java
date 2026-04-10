@@ -9,6 +9,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import org.springframework.util.StringUtils;
 
 @Data
 @Builder
@@ -35,12 +36,19 @@ public class ProductRequest {
     
     @NotNull(message = "Brand ID is required")
     private Long brandId;
-    
-    private Integer status;
-    
-    private Integer stock;
 
     private Integer minStock;
 
     private Integer maxStock;
+
+    public void normalize() {
+        this.name        = trimToNull(this.name);
+        this.description = trimToNull(this.description);
+        this.code        = trimToNull(this.code);
+        this.image       = trimToNull(this.image);
+    }
+
+    private static String trimToNull(String value) {
+        return StringUtils.hasText(value) ? value.trim() : null;
+    }
 }
