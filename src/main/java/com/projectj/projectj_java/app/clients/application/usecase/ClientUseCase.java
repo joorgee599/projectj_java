@@ -10,6 +10,7 @@ public interface ClientUseCase {
     Page<Client> getAll(Pageable pageable);
     List<Client> getAllActive();
     Client getById(Long id);
+    Client getByEmail(String email);
     Client create(Client client, String temporaryPassword);
     Client update(Long id, Client client);
     void delete(Long id);

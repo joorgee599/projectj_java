@@ -64,6 +64,13 @@ public class ClientController {
         return ResponseEntity.ok(new ApiReturn<>(true, "Client retrieved successfully", response));
     }
 
+    @GetMapping("/by-email")
+    @Operation(summary = "Get client by email")
+    public ResponseEntity<ApiReturn<ClientResponse>> getByEmail(@RequestParam String email) {
+        ClientResponse response = mapper.toResponse(useCase.getByEmail(email));
+        return ResponseEntity.ok(new ApiReturn<>(true, "Client retrieved successfully", response));
+    }
+
     @PutMapping("/{id}")
     @Operation(summary = "Update a client (also updates linked User email/name)")
     public ResponseEntity<ApiReturn<ClientResponse>> update(

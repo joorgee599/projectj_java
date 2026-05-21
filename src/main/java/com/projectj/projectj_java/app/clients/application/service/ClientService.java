@@ -42,6 +42,14 @@ public class ClientService implements ClientUseCase {
     }
 
     @Override
+    public Client getByEmail(String email) {
+        return clientRepositoryPort.findByEmail(email)
+                .orElseThrow(() -> new ClientException(
+                        HttpStatus.NOT_FOUND,
+                        "Client not found for email: " + email));
+    }
+
+    @Override
     @Transactional
     public Client create(Client client, String temporaryPassword) {
         if (clientRepositoryPort.existsByEmail(client.getEmail())) {

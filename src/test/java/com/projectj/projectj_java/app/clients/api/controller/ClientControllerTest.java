@@ -188,4 +188,23 @@ class ClientControllerTest {
 
         verify(useCase, times(1)).updateStatus(1L, 0);
     }
+
+    @Test
+    @DisplayName("Should return 200 when getting client by email")
+    @WithMockUser
+    void getByEmail_ReturnsOk() throws Exception {
+        ClientResponse response = new ClientResponse(1L, 10L, "John Doe",
+                "john@example.com", "12345678", "555-1234", "123 Main St", 1, null, null);
+        when(useCase.getByEmail("john@example.com")).thenReturn(Client.builder().build());
+        when(mapper.toResponse(any(Client.class))).thenReturn(response);
+
+        mockMvc.perform(get("/api/v1/clients/by-email")
+                .param("email", "john@example.com")
+                .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.email").value("john@example.com"));
+
+        verify(useCase, times(1)).getByEmail("john@example.com");
+    }
 }

@@ -204,4 +204,29 @@ class ClientServiceTest {
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
         verify(clientRepositoryPort, never()).save(any());
     }
+
+    @Test
+    @DisplayName("Should return client when email exists")
+    void getByEmail_Successful() {
+        when(clientRepositoryPort.findByEmail("john@example.com")).thenReturn(Optional.of(client1));
+
+        Client result = clientService.getByEmail("john@example.com");
+
+        assertNotNull(result);
+        assertEquals("John Doe", result.getName());
+        assertEquals("john@example.com", result.getEmail());
+        verify(clientRepositoryPort, times(1)).findByEmail("john@example.com");
+    }
+
+    @Test
+    @DisplayName("Should throw exception when email does not exist")
+    void getByEmail_NotFound() {
+        when(clientRepositoryPort.findByEmail("notfound@example.com")).thenReturn(Optional.empty());
+
+        ClientException ex = assertThrows(ClientException.class,
+                () -> clientService.getByEmail("notfound@example.com"));
+
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
+        verify(clientRepositoryPort, times(1)).findByEmail("notfound@example.com");
+    }
 }
